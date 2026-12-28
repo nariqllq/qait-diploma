@@ -1,0 +1,10 @@
+{
+  "defects": [
+    {
+      "file": "src/pagination.ts",
+      "startLine": 9,
+      "endLine": 11,
+      "type": "logic"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "defects": [
+    {
+      "file": "src/orders.ts",
+      "startLine": 5,
+      "endLine": 5,
+      "type": "security"
+    }
+  ]
+}

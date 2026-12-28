@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "type": "logic",
+      "severity": "high",
+      "title": "Last item of every page is lost",
+      "explanation": "slice() excludes its end index, so with size 10 the call returns items 0-8 and item 9 appears on no page.",
+      "suggestion": "Use const end = start + size;",
+      "confidence": 0.95,
+      "file": "src/pagination.ts",
+      "startLine": 9,
+      "endLine": 9
+    }
+  ]
+}

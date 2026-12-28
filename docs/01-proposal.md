@@ -36,16 +36,16 @@ To design, implement and evaluate a web platform that automates code review and 
 
 ## 1.4 Objectives
 
-| # | Objective | Owner | Result |
+Numbered as in the PA1 report.
+
+| # | Objective | Owner | Measure of completion |
 |---|---|---|---|
-| O1 | Study users' review and testing practices | All | Interview findings, requirements |
-| O2 | Review literature and existing systems | All | Docs 03, 04 |
-| O3 | Design architecture and common defect format | Бекнұр | Doc 07, schema |
-| O4 | Implement code-review service with GitHub integration | Бекнұр | Service + API |
-| O5 | Implement browser-agent testing service | Бекнұр, Максот | Service + API |
-| O6 | Implement web client, unified report, dashboard | Нариман | Web app |
-| O7 | Build test bench with seeded defects | Максот | Bench repositories and apps |
-| O8 | Evaluate accuracy vs. baseline | Максот | Precision / recall / F1 results |
+| O1 | Elicit needs from potential users and turn them into requirements | All | ≥3 real interviews; requirements with IDs and acceptance criteria (doc 06) |
+| O2 | Implement the code-review service: GitHub App, PR webhook, LLM analysis of the diff, comments on the PR | Бекнұр | PR with ≤500 changed lines reviewed in ≤3 min at p90 (NFR-P1) |
+| O3 | Implement the testing service: Playwright-based agent that runs natural-language scenarios with evidence | Максот, Бекнұр | ≥20 scenarios executed on 2 demo applications |
+| O4 | Define a common defect schema and a report service that merges findings; show them in the web client | Нариман, Бекнұр | Both services write to one schema; one report per release |
+| O5 | Build the evaluation bench and compare LLM configurations with the baseline | Максот | Capstone: ≥40 seeded defects; full diploma: ≥100; 3 runs per configuration |
+| O6 | Deliver a reproducible deployment and CI | Бекнұр | `docker compose up` on a clean machine; CI green on `main` |
 
 ## 1.5 Expected outcomes
 

@@ -1,0 +1,15 @@
+diff --git a/src/pagination.ts b/src/pagination.ts
+index 0297015..648acd6 100644
+--- a/src/pagination.ts
++++ b/src/pagination.ts
+@@ -6,8 +6,9 @@ export interface Page<T> {
+ 
+ export function paginate<T>(all: T[], page: number, size: number): Page<T> {
+   const start = (page - 1) * size;
++  const end = start + size - 1;
+   return {
+-    items: all.slice(start, start + size),
++    items: all.slice(start, end),
+     page,
+     totalPages: Math.ceil(all.length / size),
+   };

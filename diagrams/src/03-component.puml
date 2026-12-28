@@ -11,10 +11,12 @@ package "Backend (Node.js, TS)" {
   [Project Service\nprojects, repos, environments, secrets] as proj
   [Review Service\ndiff + context retrieval, prompting, filter] as rev
   [Testing Service\nbrowser agent, step executor] as test
-  [Report Service\ndefect store, reports, statistics, export] as rep
-  [LLM Adapter\nLLMProvider: OpenAI | Gemini] as llmad
+  [Report Service\ndefect store, merging, labels,\nreports, statistics] as rep
+  [LLM Adapter <<library>>\npolicy gate, secret removal,\nspending cap, cost log\nOpenAI | Gemini] as llmad
   [Shared: defect schema] as schema
 }
+
+[Evaluation CLI\nbatch runs, matching, CSV] as eval
 
 database "PostgreSQL" as db
 queue "Redis\n(BullMQ jobs, events)" as q
@@ -34,6 +36,7 @@ q --> test : test jobs
 rev --> gh : fetch files,\npost comments
 rev --> llmad
 test --> llmad
+llmad --> proj : policy, model, cap
 llmad --> llm
 test --> app : Playwright
 rev --> rep : findings (defect schema)
@@ -46,4 +49,6 @@ rev ..> schema
 test ..> schema
 rep ..> schema
 q --> gw : progress events
+eval --> q : enqueue bench runs
+eval --> rep : read findings
 @enduml

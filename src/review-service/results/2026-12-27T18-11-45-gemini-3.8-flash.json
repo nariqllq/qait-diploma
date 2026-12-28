@@ -1,0 +1,109 @@
+{
+  "started": "2026-12-27T18:11:45.263Z",
+  "provider": "gemini",
+  "model": "gemini-3.8-flash",
+  "summary": {
+    "reviewed": 2,
+    "examples": 4,
+    "expected": 1,
+    "found": 1,
+    "extra": 0,
+    "rejected": 0,
+    "inputTokens": 782,
+    "outputTokens": 540,
+    "paidPlanCostUsd": 0.0052
+  },
+  "rows": [
+    {
+      "example": "clean-rename",
+      "expected": [],
+      "result": {
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "attempts": 1,
+        "inputTokens": 386,
+        "outputTokens": 67,
+        "durationMs": 108618,
+        "findings": [],
+        "rejected": []
+      },
+      "match": {
+        "found": [],
+        "missed": [],
+        "extra": []
+      }
+    },
+    {
+      "example": "missing-null-check",
+      "expected": [
+        {
+          "file": "src/profile.ts",
+          "startLine": 4,
+          "endLine": 5,
+          "type": "null-handling"
+        }
+      ],
+      "error": "Request failed after 4 attempt(s): HTTP 503: {\"error\":{\"message\":\"gemini-3.8-flash is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.\",\"code\":\"service_unavailable\"}}"
+    },
+    {
+      "example": "off-by-one",
+      "expected": [
+        {
+          "file": "src/pagination.ts",
+          "startLine": 9,
+          "endLine": 11,
+          "type": "logic"
+        }
+      ],
+      "error": "Request failed after 4 attempt(s): HTTP 403: [{\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Gemini API has not been used in project [number] before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/generativelanguage.googleapis.com/overview?project=[number] then retry. If you enabled this API rec"
+    },
+    {
+      "example": "sql-injection",
+      "expected": [
+        {
+          "file": "src/orders.ts",
+          "startLine": 5,
+          "endLine": 5,
+          "type": "security"
+        }
+      ],
+      "result": {
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "attempts": 1,
+        "inputTokens": 396,
+        "outputTokens": 473,
+        "durationMs": 404717,
+        "findings": [
+          {
+            "source": "code",
+            "type": "security",
+            "severity": "critical",
+            "title": "SQL injection vulnerability via unparameterized query interpolation",
+            "explanation": "The `status` argument is interpolated directly into the SQL query string rather than using parameterized query placeholders. This exposes the database query to SQL injection if untrusted user input is passed into `status`.",
+            "suggestion": "return db.query('SELECT * FROM orders WHERE user_id = $1 AND status = $2', [userId, status]);",
+            "confidence": 1,
+            "location": {
+              "file": "src/orders.ts",
+              "startLine": 4,
+              "endLine": 7
+            }
+          }
+        ],
+        "rejected": []
+      },
+      "match": {
+        "found": [
+          {
+            "file": "src/orders.ts",
+            "startLine": 5,
+            "endLine": 5,
+            "type": "security"
+          }
+        ],
+        "missed": [],
+        "extra": []
+      }
+    }
+  ]
+}

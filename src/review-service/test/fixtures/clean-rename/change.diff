@@ -1,0 +1,16 @@
+diff --git a/src/price.ts b/src/price.ts
+index 25d066a..b545450 100644
+--- a/src/price.ts
++++ b/src/price.ts
+@@ -1,7 +1,7 @@
+ export function total(items: { price: number; qty: number }[]): number {
+-  let t = 0;
+-  for (const i of items) {
+-    t += i.price * i.qty;
++  let sum = 0;
++  for (const item of items) {
++    sum += item.price * item.qty;
+   }
+-  return t;
++  return sum;
+ }

@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "type": "security",
+      "severity": "critical",
+      "title": "SQL injection through status",
+      "explanation": "status is inserted into the query text, so a value such as ' OR '1'='1 changes the condition and returns orders of other users.",
+      "suggestion": "Pass status as parameter $2.",
+      "confidence": 0.98,
+      "file": "src/orders.ts",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

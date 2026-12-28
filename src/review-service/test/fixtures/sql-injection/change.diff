@@ -1,0 +1,17 @@
+diff --git a/src/orders.ts b/src/orders.ts
+index 7806926..5e439bd 100644
+--- a/src/orders.ts
++++ b/src/orders.ts
+@@ -1,8 +1,8 @@
+ import { db } from './db';
+ 
+ export async function ordersByStatus(userId: string, status: string) {
+-  return db.query('SELECT * FROM orders WHERE user_id = $1 AND status = $2', [
+-    userId,
+-    status,
+-  ]);
++  return db.query(
++    `SELECT * FROM orders WHERE user_id = $1 AND status = '${status}'`,
++    [userId],
++  );
+ }

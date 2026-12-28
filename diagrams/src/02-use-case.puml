@@ -27,6 +27,8 @@ rectangle "QAIT Platform" {
   usecase "UC11 Export report" as UC11
   usecase "UC12 View dashboard" as UC12
   usecase "UC13 Choose LLM model" as UC13
+  usecase "UC14 Approve data policy\nand spending cap" as UC14
+  usecase "Check policy and cap" as GATE
   usecase "Generate findings\nwith LLM" as GEN
 }
 
@@ -42,12 +44,14 @@ dev --> UC5
 dev --> UC13
 lead --> UC11
 lead --> UC12
+lead --> UC14
 
 gh --> UC4 : PR webhook
 UC5 ..> UC4 : <<include>>
 UC4 ..> GEN : <<include>>
 UC7 ..> GEN : <<include>>
 UC8 ..> UC7 : <<extend>>
+GEN ..> GATE : <<include>>
 GEN --> llm
 UC4 --> gh : post comments
 @enduml

@@ -18,6 +18,16 @@ entity project {
   name : text
   llm_provider : text
   llm_model : text
+  run_cap_usd : numeric
+}
+entity data_policy {
+  *id : uuid
+  --
+  project_id : uuid <<FK>>
+  provider : text
+  categories : code|dom|screenshot|log []
+  approved_by : uuid <<FK>>
+  approved_at : timestamptz
 }
 entity repository {
   *id : uuid
@@ -47,23 +57,40 @@ entity run {
   project_id : uuid <<FK>>
   kind : review|test
   status : text
+  status_reason : text
   config : jsonb
+  job_key : text <<unique>>
+  pr_number : int
   commit_sha : text
+  browser : chromium|webkit
   scenario_id : uuid <<FK>>
+  policy_id : uuid <<FK>>
   tokens : int
+  cost_usd : numeric
   started_at, finished_at
 }
 entity finding {
   *id : uuid
   --
   run_id : uuid <<FK>>
+  group_id : uuid <<FK>>
+  schema_version : text
   source : code|ui
   type : text
   severity : low|medium|high|critical
   title : text
   explanation : text
+  suggestion : text
+  confidence : real
   location : jsonb
   user_label : text
+}
+entity finding_group {
+  *id : uuid
+  --
+  project_id : uuid <<FK>>
+  linked_by : rule|user
+  created_at : timestamptz
 }
 entity evidence {
   *id : uuid
@@ -78,6 +105,10 @@ project ||--o{ repository
 project ||--o{ environment
 project ||--o{ scenario
 project ||--o{ run
+project ||--o{ data_policy
+project ||--o{ finding_group
+data_policy |o--o{ run
+finding_group |o--o{ finding
 scenario |o--o{ run
 run ||--o{ finding
 finding ||--o{ evidence

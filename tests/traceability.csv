@@ -1,0 +1,44 @@
+requirement,priority,release,acceptance_test,level,status
+FR-P1,M,CP,AT-P1,API / integration,planned
+FR-P2,M,CP,AT-P2,API / integration,planned
+FR-P3,M,CP,AT-P3,API / integration,planned
+FR-P4,S,D,AT-P4,API / integration,planned
+FR-P5,M,CP,AT-P5,Integration (captured outbound requests),partly automated (proof of concept)
+FR-P6,M,CP,AT-P6,Unit,planned
+FR-CR1,M,CP,AT-CR1,Integration,planned
+FR-CR2,M,CP,AT-CR2,Integration,planned
+FR-CR3,M,CP,AT-CR3,Integration,planned
+FR-CR4,M,CP,AT-CR4,Unit,"automated (proof of concept, prepared answers)"
+FR-CR5,S,CP,AT-CR5,Integration,planned
+FR-CR6,M,CP,AT-CR6,Integration,planned
+FR-CR7,M,CP,AT-CR7,Integration,planned
+FR-CR8,M,CP,AT-CR8,Integration,planned
+FR-T1,M,CP,AT-T1,End-to-end,planned
+FR-T2,M,CP,AT-T2,End-to-end,planned
+FR-T3,M,CP,AT-T3,End-to-end,planned
+FR-T4,S,D,AT-T4,End-to-end,planned
+FR-T5,M,CP,AT-T5,End-to-end,planned
+FR-T6,C,D,AT-T6,End-to-end,planned
+FR-T7,M,CP,AT-T7,End-to-end,planned
+FR-T8,M,D,AT-T8,End-to-end,planned
+FR-D1,M,CP,AT-D1,Unit,partly automated (review service only)
+FR-D2,M,CP,AT-D2,Integration,planned
+FR-R1,M,CP,AT-R1,End-to-end,planned
+FR-R2,M,CP,AT-R2,End-to-end,planned
+FR-R3,M,CP,AT-R3,End-to-end,planned
+FR-R4,S,D,AT-R4,End-to-end,planned
+FR-R5,S,CP,AT-R5,End-to-end,planned
+FR-EV1,M,CP,AT-EV1,CLI,planned
+FR-EV2,M,CP,AT-EV2,CLI,planned
+NFR-P1,M,CP,AT-N-P1,Performance,planned
+NFR-P2,S,D,AT-N-P2,Performance,planned
+NFR-R1,M,CP,AT-N-R1,Reliability,partly automated (LLM retries only)
+NFR-R2,M,CP,AT-N-R2,Stability,planned
+NFR-S1,M,CP,AT-N-S1,Security,planned
+NFR-S2,M,CP,AT-N-S2,API / integration,planned
+NFR-S3,M,CP,AT-N-S3,API / integration,planned
+NFR-U1,S,D,AT-N-U1,Usability,planned
+NFR-M1,M,CP,AT-N-M1,Deployment,planned
+NFR-M2,M,CP,AT-N-M2,Unit,automated (stubbed network)
+NFR-B1,S,CP,AT-N-B1,End-to-end,planned
+NFR-C1,S,CP,AT-N-C1,Integration,planned

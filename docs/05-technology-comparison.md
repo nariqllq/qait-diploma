@@ -76,7 +76,7 @@ Each decision is scored 1–5 against requirements from [06-requirements.md](06-
 | Data stays on premises (1) | 1 | 1 | 5 |
 | **Weighted total** | 40 | 39 | 34 |
 
-**Decision:** no single provider. A provider interface (`LLMProvider`) with OpenAI and Gemini adapters lets the experiments compare models (Objective O8, NFR-M2). A self-hosted model is a possible extension. It is not required.
+**Decision:** no single provider. A provider interface (`LLMProvider`) with OpenAI and Gemini adapters lets the experiments compare models (Objective O5, NFR-M2). A self-hosted model is a possible extension. It is not required.
 
 ## Summary
 

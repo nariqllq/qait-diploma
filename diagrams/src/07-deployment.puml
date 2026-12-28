@@ -1,0 +1,44 @@
+@startuml deployment
+!pragma layout smetana
+title QAIT — Deployment (Docker Compose, Capstone MVP)
+
+node "User's computer" as pc {
+  artifact "Browser" as br
+}
+cloud "GitHub" as gh
+cloud "OpenAI / Gemini" as llm
+node "Bench web apps" as app
+
+node "Docker host (docker compose up)" as host {
+  node "web" as web {
+    artifact "static React build" as spa
+  }
+  node "gateway" as gw {
+    artifact "Gateway, Project and\nReport services (Node.js)" as api
+  }
+  node "review-worker" as rw {
+    artifact "Review Service\n+ LLM Adapter" as rev
+  }
+  node "testing-worker" as tw {
+    artifact "Testing Service + LLM Adapter\n+ Playwright browsers" as test
+  }
+  database "postgres\n(volume)" as db
+  queue "redis\n(append-only file, volume)" as q
+  storage "minio\n(S3 API, volume)" as s3
+}
+
+br --> spa : HTTPS
+br --> api : REST / WebSocket
+gh --> api : webhook
+api --> q
+api --> db
+q --> rev
+q --> test
+rev --> api : policy, findings
+test --> api : policy, findings
+rev --> gh : HTTPS
+rev --> llm : HTTPS
+test --> llm : HTTPS
+test --> app : HTTP(S)
+test --> s3
+@enduml

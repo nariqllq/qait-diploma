@@ -17,7 +17,7 @@ Owner: Сариев М.Б. The plan answers two questions:
 | Usability | 5 participants connect a repo and run the first review | Moderated test, SUS questionnaire | NFR-U1 | Final |
 | Security | Secret scanning, dependency audit | gitleaks, npm audit in CI | NFR-S1 | Every PR (CI) |
 
-Every **M** requirement in [06-requirements.md](06-requirements.md) is covered by at least one test. The traceability matrix is kept in `tests/traceability.csv` <!-- TODO: create when tests appear -->.
+Every **M** requirement in [06-requirements.md](06-requirements.md) is covered by at least one test. The traceability matrix is kept in [`tests/traceability.csv`](../tests/traceability.csv).
 
 ## 9.2 Evaluation (how well it finds defects)
 
@@ -25,7 +25,7 @@ Every **M** requirement in [06-requirements.md](06-requirements.md) is covered b
 
 - **RQ1.** What precision, recall and F1 does LLM code review reach on seeded code defects, compared with static analysers?
 - **RQ2.** What precision, recall and F1 does the browser agent reach on seeded UI defects, compared with scripted Playwright tests?
-- **RQ3.** How much do code review and UI testing overlap, and how much does combining them add (union recall)?
+- **RQ3.** How much do code review and UI testing overlap, and how much does merging them change recall and the number of false positives?
 - **RQ4.** How do model choice (e.g. GPT vs Gemini) and the filter pass affect accuracy, time and cost?
 
 ### Test bench
@@ -37,7 +37,7 @@ Every **M** requirement in [06-requirements.md](06-requirements.md) is covered b
 | B3 Web bench | ≥ 3 web apps (e.g. a demo shop, a to-do app, an admin panel) with seeded UI defects: broken validation, wrong navigation, disabled button, wrong total, missing error message | Defect list: page, scenario, type |
 | B4 Cross bench | ≥ 2 apps where the same seeded defect is visible both in code and in UI | For RQ3 |
 
-Target size: **≥ 100 seeded defects** in total. Defects are written by Максот and reviewed by a second team member. Members who tune prompts do not see the bench defects (prevents overfitting).
+Target size: **≥ 40 seeded defects** in total for the Capstone (at least 20 in code, the rest in web and cross benches, on 2 web apps) and **≥ 100** for the full diploma; the table gives the full diploma size. Defects are written by Максот and reviewed by a second team member. Members who tune prompts do not see the bench defects (prevents overfitting).
 
 ### Matching rule
 
@@ -49,7 +49,7 @@ Target size: **≥ 100 seeded defects** in total. Defects are written by Мак�
 
 - Precision = TP / (TP + FP), Recall = TP / (TP + FN), F1.
 - Per defect type and per severity.
-- Overlap (RQ3): defects found only by review, only by testing, by both; union recall.
+- Overlap (RQ3), with R and B the sets of defect IDs found by review and by the browser agent: |R \ B|, |B \ R|, |R ∩ B|, Jaccard |R ∩ B| / |R ∪ B|, and recall gain = recall(R ∪ B) − max(recall(R), recall(B)). False positives are counted for review, for testing and for the merged report.
 - Cost and time: tokens, USD, wall-clock per run (RQ4).
 - Stability: share of repeated runs with the same verdict.
 

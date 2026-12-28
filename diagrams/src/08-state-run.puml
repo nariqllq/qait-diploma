@@ -1,0 +1,27 @@
+@startuml state-run
+!pragma layout smetana
+title QAIT — States of a run
+hide empty description
+
+state "Queued" as queued
+state "Running" as running
+state "Completed" as completed
+state "Failed" as failed
+state "Blocked (policy)" as blocked
+state "Aborted (budget / limit)" as aborted
+state "Needs review" as review
+
+[*] --> queued : webhook or manual start
+queued --> running : worker takes the job
+running --> queued : worker lost, job is retried
+running --> completed : findings saved (may be zero)
+running --> failed : retries used up or\ninvalid model output twice
+running --> blocked : no policy allows the data
+running --> aborted : next call exceeds the cap,\nor step / time limit reached
+running --> review : intended element missing\nor low confidence (tests only)
+completed --> [*]
+failed --> [*]
+blocked --> [*]
+aborted --> [*]
+review --> [*]
+@enduml

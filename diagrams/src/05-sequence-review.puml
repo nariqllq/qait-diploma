@@ -4,23 +4,39 @@ participant GitHub as gh
 participant "API Gateway" as gw
 queue "Redis queue" as q
 participant "Review Service" as rev
-participant "LLM Adapter" as llm
+participant "LLM Adapter\n(policy gate)" as llm
+participant "OpenAI /\nGemini" as api
 participant "Report Service" as rep
 participant "Web App" as web
 
 gh -> gw : pull_request webhook (opened / synchronize)
 gw -> gw : verify signature
-gw -> q : enqueue review job
+gw -> q : enqueue job (key: repo + PR + commit)
+note right of q : a repeated webhook has\nthe same key: no second job
+gw --> gh : 202 Accepted
 q -> rev : job
 rev -> gh : get diff + related files
-rev -> rev : build context within token budget
-rev -> llm : review prompt (JSON schema)
-llm --> rev : candidate findings
-rev -> llm : filter pass
-llm --> rev : kept findings
-rev -> rep : save findings (defect schema)
-rev -> gh : post review comments
-rep -> q : run.completed event
+rev -> rev : number lines, build context
+rev -> llm : review prompt, categories = [code]
+llm -> llm : check policy and cap, remove secrets
+alt no approved policy, or cap would be exceeded
+  llm --> rev : blocked, nothing is sent
+  rev -> rep : run = blocked / aborted, reason
+else allowed
+  llm -> api : request with JSON schema
+  api --> llm : candidate findings
+  llm --> rev : answer, tokens, cost
+  opt answer does not match the schema
+    rev -> llm : one retry with the errors
+    llm --> rev : corrected answer
+  end
+  rev -> rev : reject findings outside the diff
+  rev -> llm : filter pass (same gate)
+  llm --> rev : kept findings
+  rev -> rep : save findings (defect schema)
+  rev -> gh : post advisory comments, no blocking status
+end
+rep -> q : run finished event
 q -> gw
 gw -> web : WebSocket update
 @enduml

@@ -3,8 +3,20 @@
 Editable sources are in [`diagrams/src`](../diagrams/src) (PlantUML) and the exports in [`diagrams/export`](../diagrams/export). To re-render:
 
 ```bash
-java -jar plantuml.jar -tsvg -o ../export diagrams/src/*.puml
+java -jar plantuml.jar -tsvg -o ../export diagrams/src/*.puml   # from the repository root
 ```
+
+The diagrams describe the target design of the Capstone MVP. Built so far: the core of the Review Service and the policy gate of the LLM Adapter, without the spending cap ([`src/review-service`](../src/review-service/README.md)).
+
+| Diagram | Purpose | Alternative considered | Link to implementation |
+|---|---|---|---|
+| System context | Who uses QAIT and what data crosses its border | – | External calls only in the LLM Adapter, GitHub client and browser |
+| Use case | Functions per role, mapped to requirements | User stories only; harder to check for coverage | Acceptance tests in `tests/traceability.csv` |
+| Component | Responsibilities and interfaces | One monolith (ADR-001) | One folder per service in `src/` |
+| Data model | What is stored and how findings are merged | Separate tables for code and UI findings (ADR-002) | Migrations, planned for S2 |
+| Sequence ×2 | Order of checks in the two main scenarios | – | `review.ts` follows the first one up to the filter pass |
+| Deployment | What `docker compose up` starts | Every service in its own container; more to run without a benefit for the MVP | Compose file, planned for S4 |
+| Run states | When a run ends and why | Only success / failure; hides blocked and aborted runs | `status` and `status_reason` of `run` |
 
 ## 7.1 System context
 
@@ -34,6 +46,9 @@ QAIT has three human user roles and three external systems:
 | UC11 Export | FR-R4 |
 | UC12 Dashboard | FR-R5 |
 | UC13 Choose model | FR-CR7 |
+| UC14 Approve data policy and spending cap | FR-P5, FR-P6 |
+
+UC3 (credentials), UC8 and UC11 belong to the full diploma, not to the Capstone MVP. The team lead acts as project administrator in UC14.
 
 ## 7.3 Components (draft)
 
@@ -46,8 +61,8 @@ QAIT has three human user roles and three external systems:
 | Project Service | Projects, repositories, environments, encrypted secrets | FR-P2–P4, NFR-S1 | Бекнұр |
 | Review Service | Fetch diff and related files, build context, prompt, filter, post comments | FR-CR* | Бекнұр |
 | Testing Service | Browser agent: page snapshot, action choice, execution, evidence capture | FR-T* | Бекнұр, Максот |
-| Report Service | Store findings, unified report, labels, statistics, export | FR-D*, FR-R* | Бекнұр, Нариман |
-| LLM Adapter | `LLMProvider` interface; OpenAI and Gemini adapters; token and cost accounting | FR-CR7, NFR-M2, NFR-C1 | Бекнұр |
+| Report Service | Store findings, link findings of one defect (ADR-002), unified report, labels, statistics, export | FR-D*, FR-R* | Бекнұр, Нариман |
+| LLM Adapter | Library used by both workers: checks the data policy and the cap, removes secrets, calls OpenAI or Gemini, logs tokens and cost (ADR-003) | FR-P5, FR-P6, FR-CR7, NFR-M2, NFR-C1 | Бекнұр |
 | Evaluation tools | Batch runs over the bench, CSV export, metrics | FR-EV* | Максот |
 
 **Interaction.** The client talks to the gateway over REST and WebSocket. Long-running work (reviews, test runs) is put on a Redis/BullMQ queue, so the gateway never waits on an LLM call. This allows retries (NFR-R1) and lets the review and testing workers be scaled separately. Workers publish progress events, and the gateway forwards them to the client.
@@ -58,17 +73,35 @@ QAIT has three human user roles and three external systems:
 
 A **run** is one execution of either a review (`kind = review`, tied to a commit) or a test (`kind = test`, tied to a scenario). Both kinds produce **findings** in the same schema. The schema is in [`src/shared/defect.schema.json`](../src/shared/defect.schema.json). The unified report (FR-R2) is a query over findings for a commit range or release, joined across both run kinds.
 
+- **finding_group** links findings of the same defect. The originals stay unchanged, so a wrong link can be undone (ADR-002).
+- **data_policy** keeps every approval. A run refers to the policy it used, so it is clear later what was allowed to leave the platform (ADR-003).
+- **job_key** is unique, so a repeated webhook does not start a second review (ADR-001).
+
 ## 7.5 Key scenarios
 
-**Automatic PR review**
+**Automatic PR review.** The gate is checked before every external call, the filter pass included. If the second answer is also invalid, the run fails; it never reports "no defects" instead.
 
 ![Sequence review](../diagrams/export/sequence-review.svg)
 
-**Natural-language test run**
+**Natural-language test run.** The choice of element is saved before the action. If the intended element is missing or the confidence is low, the run stops for review and does not click a similar element (FR-T7).
 
 ![Sequence test](../diagrams/export/sequence-test.svg)
 
-## 7.6 Architectural decisions
+**States of a run**
+
+![Run states](../diagrams/export/state-run.svg)
+
+`Completed` means that the run finished, with or without findings. The other four end states always store a reason that the user can read.
+
+## 7.6 Deployment
+
+![Deployment](../diagrams/export/deployment.svg)
+
+The gateway, Project and Report services are separate modules in one container; the two workers run separately because they differ in load and can fail on their own (ADR-001). GitHub must reach the webhook, so a local demo needs a public tunnel or a manual start (FR-CR2). In the MVP the bench applications run beside the platform.
+
+## 7.7 Architectural decisions
+
+Summary. The decisions that shape the MVP have full records with alternatives and trade-offs in [`adr/`](adr/README.md): AD-1 → ADR-001, AD-2 → ADR-002, AD-3 → ADR-003; ADR-004 covers reuse of QAIT.dev code.
 
 | ID | Decision | Alternatives | Reason |
 |---|---|---|---|

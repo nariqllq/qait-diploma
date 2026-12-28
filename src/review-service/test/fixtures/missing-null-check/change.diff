@@ -1,0 +1,13 @@
+diff --git a/src/profile.ts b/src/profile.ts
+index a4d3425..a9dbdb8 100644
+--- a/src/profile.ts
++++ b/src/profile.ts
+@@ -2,8 +2,5 @@ import { findUser } from './users';
+ 
+ export async function getDisplayName(id: string): Promise<string> {
+   const user = await findUser(id); // null when the user does not exist
+-  if (!user) {
+-    return 'Unknown user';
+-  }
+   return user.name.trim();
+ }

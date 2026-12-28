@@ -20,7 +20,7 @@ qa --> qait : writes scenarios,\nstarts test runs
 lead --> qait : reads unified report,\ndashboard
 
 gh --> qait : PR webhooks
-qait --> gh : read code, post\nreview comments
-qait --> llm : prompts /\nstructured output
+qait --> gh : read code, post advisory\nreview comments
+qait --> llm : prompts with data the\nproject policy allows
 qait --> app : drives browser\n(Playwright)
 @enduml

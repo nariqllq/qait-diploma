@@ -1,0 +1,201 @@
+{
+  "started": "2026-12-27T18:38:57.929Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "summary": {
+    "reviewed": 4,
+    "examples": 4,
+    "expected": 3,
+    "found": 3,
+    "extra": 0,
+    "rejected": 0,
+    "inputTokens": 1522,
+    "outputTokens": 499,
+    "paidPlanCostUsd": null
+  },
+  "rows": [
+    {
+      "example": "clean-rename",
+      "expected": [],
+      "calls": [
+        {
+          "durationMs": 3233
+        }
+      ],
+      "result": {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "inputTokens": 386,
+        "outputTokens": 9,
+        "durationMs": 3236,
+        "findings": [],
+        "rejected": []
+      },
+      "match": {
+        "found": [],
+        "missed": [],
+        "extra": []
+      }
+    },
+    {
+      "example": "missing-null-check",
+      "expected": [
+        {
+          "file": "src/profile.ts",
+          "startLine": 4,
+          "endLine": 5,
+          "type": "null-handling"
+        }
+      ],
+      "calls": [
+        {
+          "durationMs": 930
+        }
+      ],
+      "result": {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "inputTokens": 346,
+        "outputTokens": 141,
+        "durationMs": 932,
+        "findings": [
+          {
+            "source": "code",
+            "type": "null-handling",
+            "severity": "medium",
+            "title": "Missing null check for user",
+            "explanation": "The findUser function can return null when a user does not exist. Without checking if user is null or undefined, accessing user.name will throw a TypeError.",
+            "suggestion": "if (!user) { return 'Unknown user'; }",
+            "confidence": 1,
+            "location": {
+              "file": "src/profile.ts",
+              "startLine": 4,
+              "endLine": 5
+            }
+          }
+        ],
+        "rejected": []
+      },
+      "match": {
+        "found": [
+          {
+            "file": "src/profile.ts",
+            "startLine": 4,
+            "endLine": 5,
+            "type": "null-handling"
+          }
+        ],
+        "missed": [],
+        "extra": []
+      }
+    },
+    {
+      "example": "off-by-one",
+      "expected": [
+        {
+          "file": "src/pagination.ts",
+          "startLine": 9,
+          "endLine": 11,
+          "type": "logic"
+        }
+      ],
+      "calls": [
+        {
+          "durationMs": 2205
+        }
+      ],
+      "result": {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "inputTokens": 394,
+        "outputTokens": 183,
+        "durationMs": 2206,
+        "findings": [
+          {
+            "source": "code",
+            "type": "logic",
+            "severity": "high",
+            "title": "Incorrect slice end index causes off-by-one error",
+            "explanation": "Array.prototype.slice takes an exclusive end index. By setting end = start + size - 1 and passing it to all.slice(start, end), one element at the end of the page is missed and fewer items than requested by size are returned.",
+            "suggestion": "Change line 11 to items: all.slice(start, start + size) or use end = start + size.",
+            "confidence": 1,
+            "location": {
+              "file": "src/pagination.ts",
+              "startLine": 9,
+              "endLine": 11
+            }
+          }
+        ],
+        "rejected": []
+      },
+      "match": {
+        "found": [
+          {
+            "file": "src/pagination.ts",
+            "startLine": 9,
+            "endLine": 11,
+            "type": "logic"
+          }
+        ],
+        "missed": [],
+        "extra": []
+      }
+    },
+    {
+      "example": "sql-injection",
+      "expected": [
+        {
+          "file": "src/orders.ts",
+          "startLine": 5,
+          "endLine": 5,
+          "type": "security"
+        }
+      ],
+      "calls": [
+        {
+          "durationMs": 1898
+        }
+      ],
+      "result": {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "inputTokens": 396,
+        "outputTokens": 166,
+        "durationMs": 1898,
+        "findings": [
+          {
+            "source": "code",
+            "type": "security",
+            "severity": "critical",
+            "title": "SQL Injection vulnerability",
+            "explanation": "The status parameter is directly interpolated into the SQL query string via template literals without sanitization or parameterization, allowing an attacker to perform SQL injection attacks.",
+            "suggestion": "Use parameterized queries for all dynamic values, e.g., `db.query('SELECT * FROM orders WHERE user_id = $1 AND status = $2', [userId, status])`.",
+            "confidence": 1,
+            "location": {
+              "file": "src/orders.ts",
+              "startLine": 4,
+              "endLine": 7
+            }
+          }
+        ],
+        "rejected": []
+      },
+      "match": {
+        "found": [
+          {
+            "file": "src/orders.ts",
+            "startLine": 5,
+            "endLine": 5,
+            "type": "security"
+          }
+        ],
+        "missed": [],
+        "extra": []
+      }
+    }
+  ]
+}

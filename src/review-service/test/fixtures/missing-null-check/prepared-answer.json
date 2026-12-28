@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "type": "null-handling",
+      "severity": "high",
+      "title": "Crash when the user does not exist",
+      "explanation": "findUser returns null for an unknown id. The check was removed, so user.name throws a TypeError.",
+      "suggestion": "Restore the check and return a default name.",
+      "confidence": 0.95,
+      "file": "src/profile.ts",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}
