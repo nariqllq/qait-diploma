@@ -72,7 +72,7 @@ Stage: **pre-defense 1** (analysis, design, planning).
 | Architecture, diagrams | Done (draft) |
 | UX prototype | In progress |
 | Verification plan | Done (first version) |
-| Implementation | <!-- TODO(team) --> |
+| Implementation | Code review: first working version with a web page. Other services: not started |
 
 ## Technologies
 
@@ -124,12 +124,30 @@ config/         configuration examples (.env.example)
 
 ## Setup, run and test
 
-No runnable code is submitted at this stage. Instructions will be added with the first service.
+The code review works end to end in the browser on one computer. UI testing, the unified report, sign-in and the GitHub App are not built yet.
+
+Node.js 22.18 or newer, from the repository root:
 
 ```bash
-cp config/.env.example .env
-# docker compose up   (from pre-defense 2)
+npm run setup    # once: installs the packages
+npm run demo     # builds the page and starts the server
+npm run check    # type checks, tests and build; no key needed
 ```
+
+Open http://localhost:4300 after `npm run demo`. On a Mac, a double click on `start-qait.command` does all of this.
+
+The page asks for a Gemini API key. It is checked with Google, kept in the memory of the server and never saved. `GEMINI_API_KEY` in the environment works too.
+
+- **With a key:** review a sample, a public GitHub pull request or a pasted diff. The code is sent to Google, so the page asks for permission first.
+- **Without a key:** the samples show the saved answers of the real run of 27 December 2026, and the page says so.
+
+`GEMINI_MODEL` changes the model (default `gemini-3.5-flash-lite`) and `PORT` the port. Runs are kept in `src/gateway/data/runs.json`, outside Git. The server listens on this computer only.
+
+### Public server
+
+The `Dockerfile` builds a server for a host such as Railway. It listens on `PORT` and does not start without `SITE_PASSWORD` (12 characters or more); the browser asks for it, with any user name. This is one shared password, not user accounts (QAIT-12). `GEMINI_API_KEY` is optional. Set `DATA_DIR` to a mounted volume, otherwise the run history is lost with every new deployment. On Railway a volume also needs `RAILWAY_RUN_UID=0`.
+
+Command line and limits of the review: [src/review-service/README.md](src/review-service/README.md).
 
 ## Workflow
 

@@ -1,0 +1,9 @@
+{
+  "name": "qait-diploma",
+  "private": true,
+  "scripts": {
+    "setup": "npm ci --prefix src/review-service && npm ci --prefix src/gateway && npm ci --prefix src/web",
+    "demo": "npm run build --prefix src/web && npm start --prefix src/gateway",
+    "check": "npm run check --prefix src/review-service && npm run check --prefix src/gateway && npm run build --prefix src/web"
+  }
+}

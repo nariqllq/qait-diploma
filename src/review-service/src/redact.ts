@@ -31,3 +31,8 @@ export function redactSecrets(text: string): string {
     })
     .join('\n');
 }
+
+/** For provider errors: they may quote the key, a masked key or a cloud project number. */
+export function hideKey(text: string, key: string): string {
+  return text.replaceAll(key, '[key]').replace(/\S*\*{2,}\S*/g, '[key]').replace(/\b\d{9,}\b/g, '[number]');
+}

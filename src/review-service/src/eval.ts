@@ -4,7 +4,9 @@ import { GuardedProvider } from './gate.ts';
 import { matchFindings, type ExpectedDefect, type MatchResult } from './match.ts';
 import { GeminiProvider } from './providers/gemini.ts';
 import { OpenAIProvider } from './providers/openai.ts';
+import { hideKey } from './redact.ts';
 import { reviewDiff } from './review.ts';
+import { ask, closeInput } from './terminal.ts';
 import type { LLMProvider, ProviderCall, ReviewResult } from './types.ts';
 
 /** USD per 1M tokens from the providers' price pages, read on 27 December 2026. */
@@ -37,43 +39,6 @@ interface Row {
   error?: string;
 }
 
-/** Reads one line from the terminal. A hidden line is not shown; the key stays in memory only. */
-function ask(question: string, hidden = false): Promise<string> {
-  const { stdin, stdout } = process;
-  if (!stdin.isTTY) throw new Error('Run this in a terminal, or set the key in the environment');
-  stdout.write(question);
-  stdin.setRawMode(true);
-  stdin.setEncoding('utf8');
-  stdin.resume();
-  return new Promise((resolve, reject) => {
-    let value = '';
-    const finish = (done: () => void): void => {
-      stdin.off('data', onData);
-      stdout.write('\n');
-      done();
-    };
-    const onData = (chunk: string): void => {
-      for (const c of chunk) {
-        if (!hidden && c >= ' ' && c !== '\u007f') stdout.write(c);
-        if (c === '\r' || c === '\n') return finish(() => resolve(value.trim()));
-        if (c === '\u0003' || c === '\u0004') return finish(() => reject(new Error('Cancelled')));
-        if (c === '\u007f' || c === '\b') {
-          if (!hidden && value) stdout.write('\b \b');
-          value = value.slice(0, -1);
-        }
-        else if (c >= ' ') value += c;
-      }
-    };
-    stdin.on('data', onData);
-  });
-}
-
-/** Gives the terminal back. Called once after the last question: pausing between questions loses input. */
-function closeInput(): void {
-  if (process.stdin.isTTY) process.stdin.setRawMode(false);
-  process.stdin.pause();
-}
-
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { provider: { type: 'string' }, model: { type: 'string' } } });
   const name = values.provider;
@@ -101,9 +66,7 @@ async function main(): Promise<void> {
   if (!key) throw new Error('No key was entered, nothing was sent');
   closeInput();
 
-  // Providers may quote a masked key or a cloud project number in an error.
-  const clean = (text: string): string =>
-    text.replaceAll(key, '[key]').replace(/\S*\*{2,}\S*/g, '[key]').replace(/\b\d{9,}\b/g, '[number]');
+  const clean = (text: string): string => hideKey(text, key);
 
   const provider = new GuardedProvider(config.create(key, model), { provider: name, categories: ['code'] });
   const started = new Date().toISOString();
