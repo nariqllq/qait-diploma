@@ -10,6 +10,7 @@ import { reviewDiff } from '../../review-service/src/review.ts';
 import type { ReviewResult } from '../../review-service/src/types.ts';
 import type { Connection } from './connect.ts';
 import { fetchPullRequest } from './github.ts';
+import { inRussian } from './messages.ts';
 import { loadSamples } from './samples.ts';
 import { RunStore, type Label, type Run } from './store.ts';
 
@@ -51,7 +52,8 @@ function redactFile(file: DiffFile): DiffFile {
 
 function finish(run: Run, result: Omit<ReviewResult, 'calls'>, expected?: ExpectedDefect[]): void {
   const { provider, model, durationMs, inputTokens, outputTokens, findings, rejected } = result;
-  Object.assign(run, { status: 'completed', provider, model, durationMs, inputTokens, outputTokens, rejected });
+  Object.assign(run, { status: 'completed', provider, model, durationMs, inputTokens, outputTokens });
+  run.rejected = rejected.map((r) => ({ ...r, reason: inRussian(r.reason) }));
   run.findings = findings.map((f) => ({ ...f }));
   if (expected) run.known = { total: expected.length, found: matchFindings(expected, findings).found.length };
 }
@@ -72,16 +74,16 @@ export function createApp(options: AppOptions = {}): Express {
   app.use((req, res, next) => {
     if (options.password) {
       if (isPassword(req.headers.authorization, options.password)) next();
-      else res.status(401).set('WWW-Authenticate', 'Basic realm="QAIT", charset="UTF-8"').json({ error: 'Password required' });
+      else res.status(401).set('WWW-Authenticate', 'Basic realm="QAIT", charset="UTF-8"').json({ error: 'Нужен пароль' });
     } else if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) next();
-    else res.status(403).json({ error: 'Open the application on localhost' });
+    else res.status(403).json({ error: 'Откройте приложение по адресу localhost' });
   });
   app.use(express.json({ limit: '2mb' }));
 
   app.post('/api/key', async (req, res) => {
     const key = (req.body as { key?: unknown } | undefined)?.key;
-    if (!options.connect) throw new BadRequest('This server does not accept keys');
-    if (typeof key !== 'string' || !/^[\w.-]{20,200}$/.test(key.trim())) throw new BadRequest('This does not look like an API key');
+    if (!options.connect) throw new BadRequest('Этот сервер не принимает ключи');
+    if (typeof key !== 'string' || !/^[\w.-]{20,200}$/.test(key.trim())) throw new BadRequest('Это не похоже на API-ключ');
     connection = await options.connect(key.trim()).catch((error: Error) => {
       throw new BadRequest(error.message);
     });
@@ -108,7 +110,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.get('/api/runs/:id', (req, res) => {
     const run = store.get(Number(req.params.id));
     if (run) res.json(run);
-    else res.status(404).json({ error: 'Run not found' });
+    else res.status(404).json({ error: 'Проверка не найдена' });
   });
 
   app.post('/api/runs', async (req, res) => {
@@ -120,10 +122,10 @@ export function createApp(options: AppOptions = {}): Express {
     if (mode !== 'live' && mode !== 'saved') throw new BadRequest('mode must be "live" or "saved"');
     const sample = typeof body.sample === 'string' ? samples.find((s) => s.id === body.sample) : undefined;
 
-    if (mode === 'saved' && !sample?.saved) throw new BadRequest('Saved answers exist only for the samples');
+    if (mode === 'saved' && !sample?.saved) throw new BadRequest('Сохранённые ответы есть только у примеров');
     if (mode === 'live') {
-      if (!provider) throw new BadRequest('Connect a model first');
-      if (body.approved !== true) throw new BadRequest(`Allow sending this code to ${provider.name} first`);
+      if (!provider) throw new BadRequest('Сначала подключите модель');
+      if (body.approved !== true) throw new BadRequest(`Сначала разрешите отправку кода в ${provider.name}`);
     }
 
     let input: { title: string; url?: string; diff: string };
@@ -132,16 +134,16 @@ export function createApp(options: AppOptions = {}): Express {
       input = await fetchPullRequest(body.pullUrl, options.fetch).catch((error: Error) => {
         throw new BadRequest(error.message);
       });
-    } else if (typeof body.diff === 'string' && body.diff.trim()) input = { title: 'Pasted diff', diff: body.diff };
-    else throw new BadRequest('Choose a sample, paste a diff or enter a pull request link');
+    } else if (typeof body.diff === 'string' && body.diff.trim()) input = { title: 'Вставленный diff', diff: body.diff };
+    else throw new BadRequest('Выберите пример, вставьте diff или укажите ссылку на pull request');
 
     let files: DiffFile[];
     try {
       files = reviewableFiles(parseDiff(input.diff));
     } catch (error) {
-      throw new BadRequest((error as Error).message);
+      throw new BadRequest(inRussian((error as Error).message));
     }
-    if (files.length === 0) throw new BadRequest('No changed text lines found. Paste the output of "git diff".');
+    if (files.length === 0) throw new BadRequest('Изменённых строк не найдено. Вставьте вывод команды git diff.');
 
     const run = store.add({
       title: input.title,
@@ -167,12 +169,13 @@ export function createApp(options: AppOptions = {}): Express {
     } else {
       const guarded = new GuardedProvider(provider!, { provider: provider!.name, categories: ['code'] });
       const started = performance.now();
-      reviewDiff(input.diff, guarded)
+      reviewDiff(input.diff, guarded, { language: 'Russian' })
         .then((result) => finish(run, result, sample?.expected))
         .catch((error: unknown) => {
           const message = error instanceof Error ? error.message : String(error);
           run.status = 'failed';
-          run.error = active!.cleanError(message);
+          run.error = inRussian(active!.cleanError(message));
+          console.error(`Review ${run.id} failed: ${active!.cleanError(message)}`);
           run.durationMs = Math.round(performance.now() - started);
         })
         .then(() => store.save())
@@ -184,7 +187,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.patch('/api/runs/:id/findings/:index', (req, res) => {
     const finding = store.get(Number(req.params.id))?.findings[Number(req.params.index)];
     if (!finding) {
-      res.status(404).json({ error: 'Finding not found' });
+      res.status(404).json({ error: 'Находка не найдена' });
       return;
     }
     const label = (req.body as { label?: unknown } | undefined)?.label;
@@ -196,14 +199,14 @@ export function createApp(options: AppOptions = {}): Express {
   });
 
   app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Не найдено' });
   });
   if (existsSync(WEB)) app.use(express.static(WEB));
 
   app.use((error: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
     const status = error instanceof BadRequest ? 400 : (error.status ?? 500);
     if (status >= 500) console.error(error);
-    res.status(status).json({ error: status >= 500 ? 'Internal error, see the server log' : error.message });
+    res.status(status).json({ error: status >= 500 ? 'Внутренняя ошибка сервера' : status === 413 ? 'Изменение слишком большое' : error.message });
   });
   return app;
 }

@@ -21,15 +21,15 @@ export function ConnectModel({ onConnected }: { onConnected: () => void }) {
 
   return (
     <form className="connect" onSubmit={submit}>
-      <h2>Connect the model</h2>
-      <p>To review new code, add a Gemini key. Create one in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>.</p>
+      <h2>Подключите модель</h2>
+      <p>Для проверки нового кода нужен ключ Gemini. Создать его можно в <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>.</p>
       <label className="field">
-        Gemini API key
+        API-ключ Gemini
         <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
-        <span className="muted">Kept only until the server stops.</span>
+        <span className="muted">Хранится только до остановки сервера.</span>
       </label>
       {error && <div className="alert" role="alert">{error}</div>}
-      <button className="btn" disabled={busy || !key.trim()}>{busy ? 'Checking…' : 'Connect'}</button>
+      <button className="btn" disabled={busy || !key.trim()}>{busy ? 'Проверяем…' : 'Подключить'}</button>
     </form>
   );
 }

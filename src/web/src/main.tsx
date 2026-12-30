@@ -13,9 +13,9 @@ import './style.css';
 import './home.css';
 
 const GROUPS = [
-  { name: '', links: [{ href: '#/dashboard', name: 'Home', Icon: HomeIcon }] },
-  { name: 'Code review', links: [{ href: '#/new', name: 'New review', Icon: ScanSearch }, { href: '#/runs', name: 'Runs', Icon: ListChecks }] },
-  { name: 'Insights', links: [{ href: '#/board', name: 'Bug board', Icon: Bug }] },
+  { name: '', links: [{ href: '#/dashboard', name: 'Обзор', Icon: HomeIcon }] },
+  { name: 'Проверка кода', links: [{ href: '#/new', name: 'Новая проверка', Icon: ScanSearch }, { href: '#/runs', name: 'История', Icon: ListChecks }] },
+  { name: 'Находки', links: [{ href: '#/board', name: 'Доска багов', Icon: Bug }] },
 ];
 const LINKS = GROUPS.flatMap((g) => g.links.map((l) => l.href));
 
@@ -49,9 +49,9 @@ function App() {
       <aside>
         <div className="brand">
           <Logo />
-          <button className="icon" aria-label={narrow ? 'Show the menu names' : 'Hide the menu names'} aria-expanded={!narrow} onClick={() => setNarrow(!narrow)}><PanelLeft size={15} /></button>
+          <button className="icon" aria-label={narrow ? 'Развернуть меню' : 'Свернуть меню'} aria-expanded={!narrow} onClick={() => setNarrow(!narrow)}><PanelLeft size={15} /></button>
         </div>
-        <nav aria-label="Main">
+        <nav aria-label="Главное меню">
           {GROUPS.map((group) => (
             <div key={group.name}>
               {group.name && <span className="group">{group.name}</span>}
@@ -62,16 +62,16 @@ function App() {
           ))}
         </nav>
         <details className="planned" open>
-          <summary className="group">Coming features <ChevronDown size={12} /></summary>
-          <div title="UI test scenarios"><MousePointerClick size={15} /><span>UI test scenarios</span></div>
-          <div title="Unified report"><FileText size={15} /><span>Unified report</span></div>
+          <summary className="group">Скоро появится <ChevronDown size={12} /></summary>
+          <div title="Тесты интерфейса"><MousePointerClick size={15} /><span>Тесты интерфейса</span></div>
+          <div title="Общий отчёт"><FileText size={15} /><span>Общий отчёт</span></div>
         </details>
       </aside>
       <div className="page">
         <div className="topbar">
           {info && (info.live
             ? <span className="status on"><i />{info.live.model}</span>
-            : <a className="status" href="#/new"><i />No model connected</a>)}
+            : <a className="status" href="#/new"><i />Модель не подключена</a>)}
         </div>
         <main>
           {run ? <RunView key={hash} id={Number(run[1])} finding={params.has('finding') ? Number(params.get('finding')) : undefined} />

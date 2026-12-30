@@ -17,12 +17,12 @@ export async function connectGemini(key: string, model: string, doFetch: typeof 
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    throw new Error('Google does not answer. Check the internet connection and try again.');
+    throw new Error('Google не отвечает. Проверьте интернет и попробуйте ещё раз.');
   }
-  if (response.status === 404) throw new Error(`Google does not offer the model ${model} for this key`);
+  if (response.status === 404) throw new Error(`Модель ${model} недоступна для этого ключа`);
   if (response.status === 400 || response.status === 401 || response.status === 403) {
-    throw new Error('Google did not accept this key. Copy it again from Google AI Studio.');
+    throw new Error('Google не принял этот ключ. Скопируйте его ещё раз из Google AI Studio.');
   }
-  if (!response.ok) throw new Error(`Google answered with HTTP ${response.status}. Try again in a minute.`);
+  if (!response.ok) throw new Error(`Google ответил ошибкой HTTP ${response.status}. Попробуйте через минуту.`);
   return { provider: new GeminiProvider(key, model), cleanError: (text) => hideKey(text, key) };
 }

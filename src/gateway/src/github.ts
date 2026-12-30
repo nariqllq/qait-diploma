@@ -18,11 +18,11 @@ export function parsePullUrl(input: string): { title: string; url: string } | un
 /** Reads the diff of a public pull request. Private repositories need the GitHub App (QAIT-14). */
 export async function fetchPullRequest(input: string, doFetch: typeof fetch = fetch): Promise<PullRequest> {
   const pull = parsePullUrl(input);
-  if (!pull) throw new Error('Enter a link like https://github.com/owner/repo/pull/1');
+  if (!pull) throw new Error('Нужна ссылка вида https://github.com/owner/repo/pull/1');
   const response = await doFetch(`${pull.url}.diff`, { signal: AbortSignal.timeout(20_000) });
-  if (response.status === 404) throw new Error('GitHub did not find this pull request. Only public repositories work for now.');
-  if (!response.ok) throw new Error(`GitHub answered with HTTP ${response.status}`);
+  if (response.status === 404) throw new Error('GitHub не нашёл этот pull request. Пока работают только публичные репозитории.');
+  if (!response.ok) throw new Error(`GitHub ответил ошибкой HTTP ${response.status}`);
   const diff = await response.text();
-  if (diff.length > MAX_BYTES) throw new Error('This pull request is too large');
+  if (diff.length > MAX_BYTES) throw new Error('Этот pull request слишком большой');
   return { ...pull, diff };
 }

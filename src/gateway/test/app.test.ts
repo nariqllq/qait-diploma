@@ -9,6 +9,7 @@ import type { LLMProvider } from '../../review-service/src/types.ts';
 import { createApp, type AppOptions } from '../src/app.ts';
 import { connectGemini, type Connection } from '../src/connect.ts';
 import { parsePullUrl } from '../src/github.ts';
+import { inRussian } from '../src/messages.ts';
 import { loadSamples } from '../src/samples.ts';
 import { RunStore, type Run } from '../src/store.ts';
 
@@ -81,7 +82,7 @@ test('nothing is sent without approval (FR-P5)', async (t) => {
   const { call } = await start(t, { provider });
   const { status, body } = await call('POST', '/runs', { diff: nullCheck.diff, mode: 'live' });
   assert.equal(status, 400);
-  assert.match(body.error, /Allow sending/);
+  assert.match(body.error, /разрешите отправку/);
   assert.equal(provider.calls, 0);
 });
 
@@ -154,7 +155,7 @@ test('history survives a restart; an interrupted review becomes failed', (t) => 
   });
   const [run] = new RunStore(path).list();
   assert.equal(run?.status, 'failed');
-  assert.match(run?.error ?? '', /restarted/);
+  assert.match(run?.error ?? '', /перезапустился/);
 });
 
 test('a key typed on the page connects the model and is never sent back', async (t) => {
@@ -193,7 +194,7 @@ test('the key check reads only the model description and explains a refusal', as
   assert.equal(provider.model, 'm');
   assert.ok(!requests[0]!.url.includes('secret-key'));
   assert.equal(requests[0]!.init?.body, undefined);
-  await assert.rejects(connectGemini('secret-key', 'm', answer(400)), /did not accept this key/);
+  await assert.rejects(connectGemini('secret-key', 'm', answer(400)), /не принял этот ключ/);
   await assert.rejects(connectGemini('secret-key', 'm', answer(503)), /HTTP 503/);
 });
 
@@ -208,4 +209,30 @@ test('with a password every page and request needs it, except the health check',
   assert.equal(await status('/api/info', 'wrong'), 401);
   assert.equal(await status('/api/info', ''), 401);
   assert.equal(await status('/api/info', 'correct horse battery'), 200);
+});
+
+test('errors of the review core are shown in Russian, unknown ones as they are', () => {
+  assert.match(inRussian('Request failed after 4 attempt(s): HTTP 503: busy'), /перегружен/);
+  assert.match(inRussian('Time limit reached after 1 attempt(s): HTTP 503'), /не ответила вовремя/);
+  assert.equal(inRussian('lines 90-91 are not visible in the change to a.ts'), 'строк 90–91 нет в показанном изменении файла a.ts');
+  assert.equal(inRussian('something new'), 'something new');
+});
+
+test('saved answers are translated without changing the facts', () => {
+  for (const { saved, expected } of loadSamples()) {
+    assert.equal(saved!.result.findings.length, expected.length);
+    for (const f of saved!.result.findings) assert.match(f.title + f.explanation, /[а-я]/);
+  }
+});
+
+test('the model is asked for a Russian answer', async (t) => {
+  let system = '';
+  const provider: LLMProvider = {
+    name: 'gemini', model: 'fake', external: true,
+    async generate(request) { system = request.system; return { text: answer, inputTokens: 1, outputTokens: 1 }; },
+  };
+  const { call, finished } = await start(t, { provider });
+  const { body } = await call('POST', '/runs', { diff: nullCheck.diff, mode: 'live', approved: true });
+  await finished(body.id);
+  assert.match(system, /in Russian/);
 });

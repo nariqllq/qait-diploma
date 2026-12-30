@@ -7,7 +7,7 @@ import { day } from './format.ts';
 import { PageTitle } from './parts.tsx';
 
 type Source = 'sample' | 'pull' | 'diff';
-const SOURCES: [Source, string][] = [['sample', 'Sample change'], ['pull', 'GitHub pull request'], ['diff', 'Paste a diff']];
+const SOURCES: [Source, string][] = [['sample', 'Пример'], ['pull', 'Pull request на GitHub'], ['diff', 'Вставить diff']];
 
 /** `linked` is the pull request link typed on the home page; `onModel` is called when the model is connected or disconnected. */
 export function NewReview({ linked, onModel }: { linked: string; onModel: () => void }) {
@@ -42,12 +42,12 @@ export function NewReview({ linked, onModel }: { linked: string; onModel: () => 
 
   return (
     <>
-      <PageTitle Icon={ScanSearch} title="New review" text="Choose a change. The model looks for defects, you decide which ones are real." />
+      <PageTitle Icon={ScanSearch} title="Новая проверка" text="Выберите изменение. Модель ищет дефекты, а вы решаете, какие из них настоящие." />
       {error && <div className="alert" role="alert">{error}</div>}
       {info && (
         <div className="columns">
           <section className="card">
-            <div className="tabs" role="group" aria-label="Source of the change">
+            <div className="tabs" role="group" aria-label="Откуда взять изменение">
               {SOURCES.map(([id, name]) => (
                 <button key={id} aria-pressed={source === id} onClick={() => { setSource(id); setError(''); }}>{name}</button>
               ))}
@@ -67,14 +67,14 @@ export function NewReview({ linked, onModel }: { linked: string; onModel: () => 
             )}
             {source === 'pull' && (
               <label className="field">
-                Pull request link
+                Ссылка на pull request
                 <input type="url" value={pullUrl} onChange={(e) => setPullUrl(e.target.value)} placeholder="https://github.com/owner/repo/pull/1" />
-                <span className="muted">Public repositories only.</span>
+                <span className="muted">Только публичные репозитории.</span>
               </label>
             )}
             {source === 'diff' && (
               <label className="field">
-                Output of git diff
+                Вывод команды git diff
                 <textarea rows={14} spellCheck={false} value={diff} onChange={(e) => setDiff(e.target.value)} placeholder="diff --git a/src/file.ts b/src/file.ts" />
               </label>
             )}
@@ -86,19 +86,19 @@ export function NewReview({ linked, onModel }: { linked: string; onModel: () => 
                 <h2><span className="dot" />{info.live.model}</h2>
                 <label className="check">
                   <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
-                  <span>I am allowed to send this code to {info.live.provider}. Known kinds of keys and tokens are removed first.</span>
+                  <span>Мне можно отправить этот код в {info.live.provider}. Известные виды ключей и токенов удаляются заранее.</span>
                 </label>
                 <button className="btn" disabled={busy || !filled || !approved} onClick={() => start('live')}>
-                  {busy ? 'Starting…' : 'Start review'}
+                  {busy ? 'Запускаем…' : 'Начать проверку'}
                 </button>
-                <button className="link" onClick={() => api.disconnect().then(changed)}>Disconnect the model</button>
+                <button className="link" onClick={() => api.disconnect().then(changed)}>Отключить модель</button>
               </>
             ) : (
               <ConnectModel onConnected={changed} />
             )}
             {source === 'sample' && sample?.savedDate && (
               <button className={info.live ? 'btn ghost' : 'btn'} disabled={busy} onClick={() => start('saved')}>
-                Show saved answer of {day(sample.savedDate)}
+                Показать сохранённый ответ от {day(sample.savedDate)}
               </button>
             )}
           </section>

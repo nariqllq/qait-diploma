@@ -8,6 +8,8 @@ export interface ReviewOptions {
   maxDiffChars?: number;
   maxOutputTokens?: number;
   temperature?: number;
+  /** Language of the texts in the answer. Not set in the evaluation, where the prompt stays as measured. */
+  language?: string;
   /** Limit for the whole review, retries included. Below the 3 minutes of NFR-P1. */
   maxDurationMs?: number;
   /** Called after every provider request, also when the review fails later. */
@@ -67,7 +69,7 @@ export async function reviewDiff(
     }
     result.attempts++;
     const response = await provider.generate({
-      system: SYSTEM_PROMPT,
+      system: options.language ? `${SYSTEM_PROMPT}\n- Write title, explanation and suggestion in ${options.language}. Keep code and names from the code unchanged.` : SYSTEM_PROMPT,
       user: errors.length > 0 ? retryPrompt(change, errors) : userPrompt(change),
       schema: answerSchema,
       schemaName: 'review_findings',
