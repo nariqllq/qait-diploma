@@ -55,7 +55,7 @@ export function RunView({ id }: { id: number }) {
           <h1>{run.title}</h1>
           {run.url && <a href={run.url} target="_blank" rel="noreferrer">Open on GitHub</a>}
         </div>
-        <a className="btn ghost" href="#/">New review</a>
+        <a className="btn ghost" href="#/new">New review</a>
       </header>
       {error && <div className="alert" role="alert">{error}</div>}
       {run.mode === 'saved' && run.answerDate && (

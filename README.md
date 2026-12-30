@@ -57,7 +57,7 @@ Full scope: [docs/01-proposal.md](docs/01-proposal.md).
 
 ## Relation to prior work
 
-Team members previously worked on QAIT.dev, an AI platform for automated web and mobile testing. <!-- TODO(team): state exactly which components, if any, are reused from QAIT.dev and which are developed for the diploma. --> The comparison with QAIT.dev is part of [docs/04-existing-systems.md](docs/04-existing-systems.md).
+Team members previously worked on QAIT.dev, an AI platform for automated web and mobile testing. <!-- TODO(team): state exactly which components, if any, are reused from QAIT.dev and which are developed for the diploma. --> The web client takes over the visual style and the logo of QAIT.dev (`src/web/public/logo.png`); its code is written for the diploma and copies no QAIT.dev modules. The comparison with QAIT.dev is part of [docs/04-existing-systems.md](docs/04-existing-systems.md).
 
 ## Current status
 

@@ -7,11 +7,12 @@ import { day } from './format.ts';
 type Source = 'sample' | 'pull' | 'diff';
 const SOURCES: [Source, string][] = [['sample', 'Sample change'], ['pull', 'GitHub pull request'], ['diff', 'Paste a diff']];
 
-export function NewReview() {
+/** `linked` is the pull request link typed on the home page. */
+export function NewReview({ linked }: { linked: string }) {
   const [info, setInfo] = useState<Info>();
-  const [source, setSource] = useState<Source>('sample');
+  const [source, setSource] = useState<Source>(linked ? 'pull' : 'sample');
   const [sampleId, setSampleId] = useState('sql-injection');
-  const [pullUrl, setPullUrl] = useState('');
+  const [pullUrl, setPullUrl] = useState(linked);
   const [diff, setDiff] = useState('');
   const [approved, setApproved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,7 +85,7 @@ export function NewReview() {
           <section className="card side">
             {info.live ? (
               <>
-                <h2>Review with {info.live.model}</h2>
+                <h2><span className="dot" />{info.live.model}</h2>
                 <label className="check">
                   <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
                   <span>I am allowed to send this code to {info.live.provider}. Known kinds of keys and tokens are removed first.</span>

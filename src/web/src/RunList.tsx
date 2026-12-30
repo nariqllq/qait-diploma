@@ -10,7 +10,7 @@ export function RunList() {
   }, []);
   return (
     <>
-      <header><h1>Runs</h1><a className="btn" href="#/">New review</a></header>
+      <header><h1>Runs</h1><a className="btn" href="#/new">New review</a></header>
       {error && <div className="alert" role="alert">{error}</div>}
       {runs?.length === 0 && <div className="card">No reviews yet. Start with a sample change.</div>}
       {runs && runs.length > 0 && (

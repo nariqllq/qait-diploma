@@ -1,17 +1,35 @@
+import '@fontsource/poppins/latin-300.css';
+import '@fontsource/poppins/latin-400.css';
+import '@fontsource/poppins/latin-500.css';
+import '@fontsource/poppins/latin-600.css';
+import { FileText, LayoutDashboard, ListChecks, MousePointerClick, ScanSearch } from 'lucide-react';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Dashboard } from './Dashboard.tsx';
+import { Home } from './Home.tsx';
+import { Logo } from './Logo.tsx';
 import { NewReview } from './NewReview.tsx';
 import { RunList } from './RunList.tsx';
 import { RunView } from './RunView.tsx';
 import './style.css';
 
-const PLANNED = ['UI test scenarios', 'Unified report'];
+const LINKS = [
+  { href: '#/new', name: 'New review', Icon: ScanSearch },
+  { href: '#/runs', name: 'Runs', Icon: ListChecks },
+  { href: '#/dashboard', name: 'Dashboard', Icon: LayoutDashboard },
+];
+const PLANNED = [
+  { name: 'UI test scenarios', Icon: MousePointerClick },
+  { name: 'Unified report', Icon: FileText },
+];
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
-    const update = () => setHash(location.hash);
+    const update = () => {
+      setHash(location.hash);
+      scrollTo(0, 0);
+    };
     addEventListener('hashchange', update);
     return () => removeEventListener('hashchange', update);
   }, []);
@@ -20,24 +38,30 @@ function useHash(): string {
 
 function App() {
   const hash = useHash();
-  const run = /^#\/runs\/(\d+)$/.exec(hash);
-  const history = hash === '#/runs';
-  const dashboard = hash === '#/dashboard';
+  const [path = '', query] = hash.split('?');
+  const run = /^#\/runs\/(\d+)$/.exec(path);
+  if (!run && !LINKS.some((l) => l.href === path)) return <Home />;
   return (
     <div className="screen">
       <aside>
-        <a className="logo" href="#/"><i />QAIT</a>
-        <nav>
-          <a href="#/" className={!run && !history && !dashboard ? 'on' : ''}>New review</a>
-          <a href="#/runs" className={run || history ? 'on' : ''}>Runs</a>
-          <a href="#/dashboard" className={dashboard ? 'on' : ''}>Dashboard</a>
+        <Logo />
+        <nav aria-label="Main">
+          <span className="group">Code review</span>
+          {LINKS.map(({ href, name, Icon }) => (
+            <a key={href} href={href} aria-current={path.startsWith(href) ? 'page' : undefined}><Icon size={16} />{name}</a>
+          ))}
         </nav>
         <div className="planned">
-          <span>Planned</span>
-          {PLANNED.map((name) => <div key={name}>{name}</div>)}
+          <span className="group">Planned</span>
+          {PLANNED.map(({ name, Icon }) => <div key={name}><Icon size={16} />{name}</div>)}
         </div>
       </aside>
-      <main>{run ? <RunView key={run[1]} id={Number(run[1])} /> : history ? <RunList /> : dashboard ? <Dashboard /> : <NewReview />}</main>
+      <main>
+        {run ? <RunView key={run[1]} id={Number(run[1])} />
+          : path === '#/runs' ? <RunList />
+          : path === '#/dashboard' ? <Dashboard />
+          : <NewReview linked={new URLSearchParams(query).get('pull') ?? ''} />}
+      </main>
     </div>
   );
 }

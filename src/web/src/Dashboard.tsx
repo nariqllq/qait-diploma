@@ -45,7 +45,7 @@ export function Dashboard() {
 
   return (
     <>
-      <header><h1>Dashboard</h1><a className="btn" href="#/">New review</a></header>
+      <header><h1>Dashboard</h1><a className="btn" href="#/new">New review</a></header>
       {error && <div className="alert" role="alert">{error}</div>}
       {runs && done.length === 0 && <div className="card">No finished reviews yet. The dashboard fills after the first one.</div>}
       {done.length > 0 && (
