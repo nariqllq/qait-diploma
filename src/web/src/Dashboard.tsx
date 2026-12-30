@@ -1,6 +1,40 @@
+import { LayoutDashboard } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, type RunSummary } from './api.ts';
-import { seconds } from './format.ts';
+import { api, type Finding, type RunSummary } from './api.ts';
+import { seconds, time } from './format.ts';
+import { Empty, Outcome, SEVERITIES } from './parts.tsx';
+
+/** Ring of the decisions people made on findings; the list beside it carries the numbers. */
+function Decisions({ findings }: { findings: Finding[] }) {
+  const amount = (label?: string) => findings.filter((f) => f.label === label).length;
+  const parts = [
+    { name: 'Confirmed', count: amount('confirmed'), color: '#0a9f9a' },
+    { name: 'Fixed', count: amount('fixed'), color: '#2f6fde' },
+    { name: 'False positive', count: amount('false positive'), color: '#c8741f' },
+    { name: 'No decision yet', count: amount(undefined), color: '#d5d4cf' },
+  ];
+  const shown = parts.filter((p) => p.count > 0);
+  const gap = shown.length > 1 ? 1.2 : 0;
+  let from = 0;
+  return (
+    <section className="card">
+      <h2>Decisions on findings</h2>
+      <div className="ring">
+        <svg viewBox="0 0 42 42" width="190" height="190" aria-hidden="true">
+          {shown.map((p) => {
+            const share = (p.count / findings.length) * 100;
+            const arc = <circle key={p.name} cx="21" cy="21" r="15.915" fill="none" stroke={p.color} strokeWidth="5" strokeDasharray={`${share - gap} ${100 - share + gap}`} strokeDashoffset={25 - from}><title>{p.name}: {p.count}</title></circle>;
+            from += share;
+            return arc;
+          })}
+          <text x="21" y="21.5" textAnchor="middle" fontSize="8" fontWeight="600">{findings.length}</text>
+          <text x="21" y="26" textAnchor="middle" fontSize="3.2">{findings.length === 1 ? 'finding' : 'findings'}</text>
+        </svg>
+        <ul>{parts.map((p) => <li key={p.name}><i style={{ background: p.color }} />{p.name}<b>{p.count}</b></li>)}</ul>
+      </div>
+    </section>
+  );
+}
 
 function Bars({ title, rows }: { title: string; rows: [string, number][] }) {
   const max = Math.max(1, ...rows.map(([, n]) => n));
@@ -41,13 +75,12 @@ export function Dashboard() {
   const decided = findings.filter((f) => f.label);
   const real = decided.filter((f) => f.label !== 'false positive').length;
   const saved = done.filter((r) => r.mode === 'saved').length;
-  const severities = ['critical', 'high', 'medium', 'low'] as const;
 
   return (
     <>
       <header><h1>Dashboard</h1><a className="btn" href="#/new">New review</a></header>
       {error && <div className="alert" role="alert">{error}</div>}
-      {runs && done.length === 0 && <div className="card">No finished reviews yet. The dashboard fills after the first one.</div>}
+      {runs && done.length === 0 && <Empty Icon={LayoutDashboard} title="No finished reviews yet">Finish one review and this page shows the findings, their severity and your decisions.</Empty>}
       {done.length > 0 && (
         <>
           <div className="facts">
@@ -61,9 +94,18 @@ export function Dashboard() {
             </div>
           </div>
           {saved > 0 && <p className="muted">{saved} of {done.length} reviews show saved answers of an earlier model run.</p>}
+          <div className="pair">
+            {findings.length > 0 && <Decisions findings={findings} />}
+            <section className="card recent">
+              <div className="title"><h2>Recent reviews</h2><a href="#/runs">All runs</a></div>
+              {runs!.slice(0, 4).map((run) => (
+                <a key={run.id} href={`#/runs/${run.id}`}><span>{run.title}<small>{time(run.createdAt)}</small></span><Outcome run={run} /></a>
+              ))}
+            </section>
+          </div>
           {findings.length > 0 && (
             <div className="pair">
-              <Bars title="Findings by severity" rows={severities.map((s) => [s, findings.filter((f) => f.severity === s).length])} />
+              <Bars title="Findings by severity" rows={SEVERITIES.map((s) => [s, findings.filter((f) => f.severity === s).length])} />
               <Bars title="Findings by type" rows={count(findings.map((f) => f.type))} />
             </div>
           )}

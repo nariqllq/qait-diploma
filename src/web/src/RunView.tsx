@@ -1,10 +1,53 @@
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, type Label, type Run } from './api.ts';
 import { FileView } from './DiffView.tsx';
 import { day, lines, seconds } from './format.ts';
+import { Help, SEVERITIES, SeverityPills } from './parts.tsx';
 
 const LABELS: [Label, string][] = [['confirmed', 'Confirm'], ['false positive', 'False positive'], ['fixed', 'Fixed']];
-const ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+
+/** The result in one sentence, before any details. */
+function Verdict({ run }: { run: Run }) {
+  const total = run.findings.length;
+  const open = run.findings.filter((f) => !f.label).length;
+  const worst = SEVERITIES.find((s) => run.findings.some((f) => f.severity === s));
+  const missed = !!run.known && run.known.found < run.known.total;
+  const Icon = total || missed ? TriangleAlert : CircleCheck;
+  return (
+    <div className={`verdict ${worst ?? (missed ? 'medium' : 'completed')}`}>
+      <Icon size={26} />
+      <div>
+        <h2>{total === 0 ? 'No defects found' : total === 1 ? `1 ${worst} defect found` : `${total} defects found`}</h2>
+        <p>
+          {total === 0 ? 'The model has no remarks on this change.'
+            : open === 0 ? 'You have decided on every finding.'
+            : `${open === 1 ? '1 finding waits' : `${open} findings wait`} for your decision.`}
+          {run.known && (run.known.total > 0
+            ? ` This sample has ${run.known.total} planted ${run.known.total === 1 ? 'defect' : 'defects'}, the model found ${run.known.found}.`
+            : ` This sample has no planted defect${total ? ', so check for a false alarm' : ''}.`)}
+        </p>
+      </div>
+      {total > 1 && <SeverityPills findings={run.findings} />}
+    </div>
+  );
+}
+
+function Waiting() {
+  const [start] = useState(Date.now);
+  const [now, setNow] = useState(start);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="card waiting">
+      <h2 role="status"><span className="spinner" />The model is reading the change</h2>
+      <b aria-hidden="true">{Math.round((now - start) / 1000)} s</b>
+      <p className="muted">Then QAIT checks that every finding points to the shown lines. The page opens the result by itself. The limit is 3 minutes.</p>
+    </div>
+  );
+}
 
 export function RunView({ id }: { id: number }) {
   const [run, setRun] = useState<Run>();
@@ -33,7 +76,7 @@ export function RunView({ id }: { id: number }) {
   // The index is the address of a finding in the API, so it is kept when the list is sorted.
   const findings = run.findings
     .map((finding, index) => ({ finding, index }))
-    .sort((a, b) => ORDER[a.finding.severity] - ORDER[b.finding.severity]);
+    .sort((a, b) => SEVERITIES.indexOf(a.finding.severity) - SEVERITIES.indexOf(b.finding.severity));
   const current = findings.find((f) => f.index === selected) ?? findings[0];
   const file = current && run.files.find((f) => f.path === current.finding.location.file);
 
@@ -61,23 +104,14 @@ export function RunView({ id }: { id: number }) {
       {run.mode === 'saved' && run.answerDate && (
         <div className="note">This is the saved answer of a real {run.model} run on {day(run.answerDate)}. The model was not called now.</div>
       )}
-      {run.status === 'running' && <div className="card" role="status"><span className="spinner" />The model is reading the change. This can take up to 3 minutes.</div>}
+      {run.status === 'running' && <Waiting />}
       {run.status === 'failed' && <div className="alert" role="alert"><b>The review failed.</b> {run.error}</div>}
       {run.status === 'completed' && (
         <>
-          <div className="facts">
-            <div className="card"><span className="muted">Findings</span><b>{findings.length}</b></div>
-            <div className="card"><span className="muted">Changed files</span><b>{run.files.length}</b></div>
-            <div className="card"><span className="muted">Review time</span><b>{seconds(run.durationMs)}</b></div>
-            <div className="card"><span className="muted">Tokens in / out</span><b>{run.inputTokens} / {run.outputTokens}</b></div>
-            {run.known && run.known.total > 0 && (
-              <div className="card"><span className="muted">Planted defects found</span><b>{run.known.found} of {run.known.total}</b></div>
-            )}
-          </div>
+          <Verdict run={run} />
           {run.rejected.length > 0 && (
             <div className="note">{run.rejected.length} more removed by the check: {run.rejected.map((r) => r.reason).join('; ')}</div>
           )}
-          {!current && <div className="card"><h2>No defects found</h2><p>The model has no remarks on this change.</p></div>}
           {current && (
             <div className="columns even">
               <section className="card list" aria-label="Findings">
@@ -90,10 +124,11 @@ export function RunView({ id }: { id: number }) {
               </section>
               <section className="card">
                 <div className="title"><h2>{current.finding.title}</h2><span className={`pill ${current.finding.severity}`}>{current.finding.severity}</span></div>
-                <p className="muted">{current.finding.location.file}, line {lines(current.finding.location)} · {current.finding.type} · model confidence {current.finding.confidence}</p>
+                <p className="muted">{current.finding.location.file}, line {lines(current.finding.location)} · {current.finding.type} · confidence {Math.round(current.finding.confidence * 100)}%</p>
+                <div className="why"><h3>Why it matters</h3><p>{current.finding.explanation}</p></div>
                 {file && <FileView file={file} location={current.finding.location} />}
-                <p><b>Why:</b> {current.finding.explanation}</p>
-                {current.finding.suggestion && <><p><b>Suggested fix:</b></p><p className="fix">{current.finding.suggestion}</p></>}
+                {current.finding.suggestion && <div className="why fix"><h3>How to fix it</h3><p>{current.finding.suggestion}</p></div>}
+                <h3>Your decision</h3>
                 <div className="actions" role="group" aria-label="Your decision">
                   {LABELS.map(([label, name]) => {
                     const on = current.finding.label === label;
@@ -103,6 +138,13 @@ export function RunView({ id }: { id: number }) {
               </section>
             </div>
           )}
+          <p className="muted meta">
+            <span>{run.model}</span>
+            <span>{run.files.length} changed {run.files.length === 1 ? 'file' : 'files'}</span>
+            <span>Review time {seconds(run.durationMs)}</span>
+            <span>Tokens: {run.inputTokens} in, {run.outputTokens} out</span>
+          </p>
+          {current && <Help />}
         </>
       )}
     </>

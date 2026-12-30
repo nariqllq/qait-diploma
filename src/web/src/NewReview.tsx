@@ -42,7 +42,7 @@ export function NewReview({ linked }: { linked: string }) {
       <header>
         <div>
           <h1>New code review</h1>
-          <p className="muted">Choose a change. The model looks for defects and points to the exact lines.</p>
+          <p className="muted">Choose a change. The model looks for defects, you decide which ones are real.</p>
         </div>
       </header>
       {error && <div className="alert" role="alert">{error}</div>}
