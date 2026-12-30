@@ -4,6 +4,19 @@ import type { Finding, RunSummary, Severity } from './api.ts';
 
 export const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
 
+/** Heading of a page in the application: icon, name, number of items and tools on the right. */
+export function PageTitle({ Icon, title, count, text, children }: { Icon: LucideIcon; title: string; count?: number; text?: string; children?: ReactNode }) {
+  return (
+    <header>
+      <div className="named">
+        <span className="glyph"><Icon size={17} /></span>
+        <div><h1>{title}{count !== undefined && <small> ({count})</small>}</h1>{text && <p className="muted">{text}</p>}</div>
+      </div>
+      {children}
+    </header>
+  );
+}
+
 /** What to do on a page that has nothing to show yet. */
 export function Empty({ Icon, title, children }: { Icon: LucideIcon; title: string; children: ReactNode }) {
   return (

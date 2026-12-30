@@ -1,8 +1,8 @@
-import { ListChecks } from 'lucide-react';
+import { ListChecks, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, type RunSummary } from './api.ts';
 import { time } from './format.ts';
-import { Empty, Outcome } from './parts.tsx';
+import { Empty, Outcome, PageTitle } from './parts.tsx';
 
 const FILTERS: [string, (run: RunSummary) => boolean][] = [
   ['All', () => true],
@@ -14,25 +14,29 @@ const FILTERS: [string, (run: RunSummary) => boolean][] = [
 export function RunList() {
   const [runs, setRuns] = useState<RunSummary[]>();
   const [filter, setFilter] = useState(0);
+  const [text, setText] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
     api.runs().then(setRuns, (e: Error) => setError(e.message));
   }, []);
-  const shown = runs?.filter(FILTERS[filter]![1]) ?? [];
+  const shown = runs?.filter((r) => FILTERS[filter]![1](r) && r.title.toLowerCase().includes(text.trim().toLowerCase())) ?? [];
   return (
     <>
-      <header><h1>Runs</h1><a className="btn" href="#/new">New review</a></header>
+      <PageTitle Icon={ListChecks} title="Runs" count={runs?.length}><a className="btn" href="#/new"><Plus size={15} />New review</a></PageTitle>
       {error && <div className="alert" role="alert">{error}</div>}
       {runs?.length === 0 && <Empty Icon={ListChecks} title="No reviews yet">Every review is kept here with its findings and your decisions. A sample change is the quickest start.</Empty>}
       {runs && runs.length > 0 && (
         <>
-          <div className="tabs" role="group" aria-label="Filter">
-            {FILTERS.map(([name, test], i) => (
-              <button key={name} aria-pressed={i === filter} onClick={() => setFilter(i)}>{name} <span className="muted">{runs.filter(test).length}</span></button>
-            ))}
+          <div className="filters">
+            <div className="tabs" role="group" aria-label="Filter">
+              {FILTERS.map(([name, test], i) => (
+                <button key={name} aria-pressed={i === filter} onClick={() => setFilter(i)}>{name} <span className="muted">{runs.filter(test).length}</span></button>
+              ))}
+            </div>
+            <label className="search"><Search size={14} /><input aria-label="Search runs" placeholder="Search..." value={text} onChange={(e) => setText(e.target.value)} /></label>
           </div>
           <div className="card scroll">
-            {shown.length === 0 ? <span className="muted">No reviews of this kind.</span> : (
+            {shown.length === 0 ? <span className="muted">No reviews match.</span> : (
               <table>
                 <thead><tr><th>#</th><th>Change</th><th>Result</th><th>To decide</th><th>Model</th><th>Started</th></tr></thead>
                 <tbody>

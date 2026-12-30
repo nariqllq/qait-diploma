@@ -1,14 +1,16 @@
+import { ScanSearch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, type Info } from './api.ts';
 import { ConnectModel } from './ConnectModel.tsx';
 import { DiffView } from './DiffView.tsx';
 import { day } from './format.ts';
+import { PageTitle } from './parts.tsx';
 
 type Source = 'sample' | 'pull' | 'diff';
 const SOURCES: [Source, string][] = [['sample', 'Sample change'], ['pull', 'GitHub pull request'], ['diff', 'Paste a diff']];
 
-/** `linked` is the pull request link typed on the home page. */
-export function NewReview({ linked }: { linked: string }) {
+/** `linked` is the pull request link typed on the home page; `onModel` is called when the model is connected or disconnected. */
+export function NewReview({ linked, onModel }: { linked: string; onModel: () => void }) {
   const [info, setInfo] = useState<Info>();
   const [source, setSource] = useState<Source>(linked ? 'pull' : 'sample');
   const [sampleId, setSampleId] = useState('sql-injection');
@@ -21,6 +23,7 @@ export function NewReview({ linked }: { linked: string }) {
   const load = () => api.info().then(setInfo, (e: Error) => setError(e.message));
   useEffect(() => { void load(); }, []);
 
+  const changed = () => { void load(); onModel(); };
   const sample = info?.samples.find((s) => s.id === sampleId);
   const filled = source === 'sample' ? !!sample : source === 'pull' ? !!pullUrl.trim() : !!diff.trim();
 
@@ -39,12 +42,7 @@ export function NewReview({ linked }: { linked: string }) {
 
   return (
     <>
-      <header>
-        <div>
-          <h1>New code review</h1>
-          <p className="muted">Choose a change. The model looks for defects, you decide which ones are real.</p>
-        </div>
-      </header>
+      <PageTitle Icon={ScanSearch} title="New review" text="Choose a change. The model looks for defects, you decide which ones are real." />
       {error && <div className="alert" role="alert">{error}</div>}
       {info && (
         <div className="columns">
@@ -93,10 +91,10 @@ export function NewReview({ linked }: { linked: string }) {
                 <button className="btn" disabled={busy || !filled || !approved} onClick={() => start('live')}>
                   {busy ? 'Starting…' : 'Start review'}
                 </button>
-                <button className="link" onClick={() => api.disconnect().then(load)}>Disconnect the model</button>
+                <button className="link" onClick={() => api.disconnect().then(changed)}>Disconnect the model</button>
               </>
             ) : (
-              <ConnectModel onConnected={load} />
+              <ConnectModel onConnected={changed} />
             )}
             {source === 'sample' && sample?.savedDate && (
               <button className={info.live ? 'btn ghost' : 'btn'} disabled={busy} onClick={() => start('saved')}>

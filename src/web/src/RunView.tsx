@@ -49,9 +49,10 @@ function Waiting() {
   );
 }
 
-export function RunView({ id }: { id: number }) {
+/** `finding` is the finding to open first, when the page is opened from the board. */
+export function RunView({ id, finding }: { id: number; finding: number | undefined }) {
   const [run, setRun] = useState<Run>();
-  const [selected, setSelected] = useState<number>();
+  const [selected, setSelected] = useState(finding);
   const [error, setError] = useState('');
 
   useEffect(() => {
