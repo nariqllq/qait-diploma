@@ -2,13 +2,14 @@ import { Bug, CalendarDays, Flag, Search, Sparkles } from 'lucide-react';
 import { useEffect, useState, type DragEvent } from 'react';
 import { api, type Finding, type Label, type RunSummary } from './api.ts';
 import { time } from './format.ts';
-import { Empty, PageTitle, SEVERITIES, SEVERITY, typeName } from './parts.tsx';
+import { t } from './i18n.tsx';
+import { Empty, PageTitle, SEVERITIES, typeName } from './parts.tsx';
 
 const COLUMNS: { name: string; label: Label | null; tone: string }[] = [
-  { name: 'Новые', label: null, tone: 'blue' },
-  { name: 'Подтверждены', label: 'confirmed', tone: 'amber' },
-  { name: 'Исправлены', label: 'fixed', tone: 'green' },
-  { name: 'Ложные', label: 'false positive', tone: 'violet' },
+  { name: t('New'), label: null, tone: 'blue' },
+  { name: t('Confirmed'), label: 'confirmed', tone: 'amber' },
+  { name: t('Fixed'), label: 'fixed', tone: 'green' },
+  { name: t('False positive'), label: 'false positive', tone: 'violet' },
 ];
 
 interface Card { run: RunSummary; index: number; finding: Finding }
@@ -47,11 +48,11 @@ export function Board() {
 
   return (
     <>
-      <PageTitle Icon={Bug} title="Доска багов" count={all.length} text="Находки всех проверок. Перетащите карточку, чтобы записать решение, или откройте её, чтобы увидеть код.">
-        <label className="search"><Search size={14} /><input aria-label="Поиск по находкам" placeholder="Поиск..." value={text} onChange={(e) => setText(e.target.value)} /></label>
+      <PageTitle Icon={Bug} title={t('Bug board')} total={all.length} text={t('Findings of all reviews. Drag a card to record your decision, or open it to see the code.')}>
+        <label className="search"><Search size={14} /><input aria-label={t('Search findings')} placeholder={t('Search bugs...')} value={text} onChange={(e) => setText(e.target.value)} /></label>
       </PageTitle>
       {error && <div className="alert" role="alert">{error}</div>}
-      {runs && all.length === 0 && <Empty Icon={Bug} title="Находок пока нет">Когда проверка найдёт дефект, здесь появится его карточка.</Empty>}
+      {runs && all.length === 0 && <Empty Icon={Bug} title={t('No findings yet')}>{t('When a review finds a defect, its card appears here.')}</Empty>}
       {all.length > 0 && (
         <div className="board">
           {COLUMNS.map(({ name, label, tone }) => {
@@ -65,10 +66,10 @@ export function Board() {
                     <b>{finding.title}</b>
                     <span className="snippet">{finding.explanation}</span>
                     <span className="row left"><span className="chip">{typeName(finding.type)}</span>{finding.location.file} · {Math.round(finding.confidence * 100)}%</span>
-                    <span className="row foot"><span className={`flag ${finding.severity}`}><Flag size={12} />{SEVERITY[finding.severity]}</span><Sparkles size={13} aria-label="Найдено ИИ" /></span>
+                    <span className="row foot"><span className={`flag ${finding.severity}`}><Flag size={12} />{t(finding.severity)}</span><Sparkles size={13} aria-label={t('Found by AI')} /></span>
                   </a>
                 ))}
-                {own.length === 0 && <p className="muted">{wanted ? 'Ничего не найдено.' : 'Перетащите карточку сюда.'}</p>}
+                {own.length === 0 && <p className="muted">{wanted ? t('Nothing matches.') : t('Drop a card here.')}</p>}
               </section>
             );
           })}

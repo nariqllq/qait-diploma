@@ -1,3 +1,4 @@
+import { lang, t } from './i18n.tsx';
 export type Severity = 'low' | 'medium' | 'high' | 'critical';
 export type Label = 'confirmed' | 'false positive' | 'fixed';
 
@@ -52,10 +53,11 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   try {
     response = await fetch(`/api${path}`, {
       method,
-      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      headers: { 'Accept-Language': lang, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
-    throw new Error('Сервер QAIT не отвечает. Он запущен?');
+    throw new Error(t('The QAIT server does not answer. Is it running?'));
   }
   const data = (await response.json().catch(() => ({ error: `HTTP ${response.status}` }))) as T & { error?: string };
   if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);

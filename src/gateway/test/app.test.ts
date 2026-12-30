@@ -5,11 +5,12 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { SYSTEM_PROMPT } from '../../review-service/src/prompt.ts';
 import type { LLMProvider } from '../../review-service/src/types.ts';
 import { createApp, type AppOptions } from '../src/app.ts';
 import { connectGemini, type Connection } from '../src/connect.ts';
 import { parsePullUrl } from '../src/github.ts';
-import { inRussian } from '../src/messages.ts';
+import { translate } from '../src/messages.ts';
 import { loadSamples } from '../src/samples.ts';
 import { RunStore, type Run } from '../src/store.ts';
 
@@ -36,10 +37,11 @@ async function start(t: TestContext, { provider, cleanError = (text) => text, ..
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => server.close());
   const { port } = server.address() as AddressInfo;
-  const call = async (method: string, path: string, body?: unknown) => {
+  const call = async (method: string, path: string, body?: unknown, lang = 'ru') => {
     const response = await fetch(`http://127.0.0.1:${port}/api${path}`, {
       method,
-      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      headers: { 'Accept-Language': lang, 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     return { status: response.status, body: (await response.json()) as any };
   };
@@ -155,7 +157,7 @@ test('history survives a restart; an interrupted review becomes failed', (t) => 
   });
   const [run] = new RunStore(path).list();
   assert.equal(run?.status, 'failed');
-  assert.match(run?.error ?? '', /перезапустился/);
+  assert.match(run?.error ?? '', /restarted/);
 });
 
 test('a key typed on the page connects the model and is never sent back', async (t) => {
@@ -194,7 +196,7 @@ test('the key check reads only the model description and explains a refusal', as
   assert.equal(provider.model, 'm');
   assert.ok(!requests[0]!.url.includes('secret-key'));
   assert.equal(requests[0]!.init?.body, undefined);
-  await assert.rejects(connectGemini('secret-key', 'm', answer(400)), /не принял этот ключ/);
+  await assert.rejects(connectGemini('secret-key', 'm', answer(400)), /did not accept this key/);
   await assert.rejects(connectGemini('secret-key', 'm', answer(503)), /HTTP 503/);
 });
 
@@ -211,28 +213,42 @@ test('with a password every page and request needs it, except the health check',
   assert.equal(await status('/api/info', 'correct horse battery'), 200);
 });
 
-test('errors of the review core are shown in Russian, unknown ones as they are', () => {
-  assert.match(inRussian('Request failed after 4 attempt(s): HTTP 503: busy'), /перегружен/);
-  assert.match(inRussian('Time limit reached after 1 attempt(s): HTTP 503'), /не ответила вовремя/);
-  assert.equal(inRussian('lines 90-91 are not visible in the change to a.ts'), 'строк 90–91 нет в показанном изменении файла a.ts');
-  assert.equal(inRussian('something new'), 'something new');
+test('errors are translated, unknown ones are shown as they are', async (t) => {
+  assert.match(translate('Request failed after 4 attempt(s): HTTP 503: {\n busy }', 'ru'), /^Сервис модели сейчас перегружен[^{]*$/);
+  assert.match(translate('Time limit reached after 1 attempt(s): HTTP 503', 'ru'), /не ответила вовремя/);
+  assert.equal(translate('lines 90-91 are not visible in the change to a.ts', 'ru'), 'строк 90–91 нет в показанном изменении файла a.ts');
+  assert.equal(translate('something new', 'ru'), 'something new');
+  const { call } = await start(t);
+  assert.equal((await call('GET', '/runs/9')).body.error, 'Проверка не найдена');
+  assert.equal((await call('GET', '/runs/9', undefined, 'en')).body.error, 'Run not found');
 });
 
-test('saved answers are translated without changing the facts', () => {
-  for (const { saved, expected } of loadSamples()) {
-    assert.equal(saved!.result.findings.length, expected.length);
-    for (const f of saved!.result.findings) assert.match(f.title + f.explanation, /[а-я]/);
+test('a saved run is shown in the language of the page', async (t) => {
+  const { call } = await start(t);
+  for (const { id, title } of loadSamples()) {
+    const created = (await call('POST', '/runs', { sample: id, mode: 'saved' })).body;
+    assert.match(created.title, /[а-я]/);
+    const english = (await call('GET', `/runs/${created.id}`, undefined, 'en')).body;
+    assert.equal(english.title, title);
+    for (const [i, f] of created.findings.entries()) {
+      for (const text of [f.title, f.explanation]) assert.match(text, /[а-я]/);
+      assert.doesNotMatch(JSON.stringify(english.findings[i]), /[а-я]/);
+      const labelled = (await call('PATCH', `/runs/${created.id}/findings/${i}`, { label: 'fixed' })).body;
+      assert.deepEqual(labelled, { ...f, label: 'fixed' });
+    }
   }
 });
 
-test('the model is asked for a Russian answer', async (t) => {
-  let system = '';
+test('the model answers in the language of the page', async (t) => {
+  const systems: string[] = [];
   const provider: LLMProvider = {
     name: 'gemini', model: 'fake', external: true,
-    async generate(request) { system = request.system; return { text: answer, inputTokens: 1, outputTokens: 1 }; },
+    async generate(request) { systems.push(request.system); return { text: answer, inputTokens: 1, outputTokens: 1 }; },
   };
   const { call, finished } = await start(t, { provider });
-  const { body } = await call('POST', '/runs', { diff: nullCheck.diff, mode: 'live', approved: true });
-  await finished(body.id);
-  assert.match(system, /in Russian/);
+  for (const lang of ['ru', 'en']) {
+    await finished((await call('POST', '/runs', { diff: nullCheck.diff, mode: 'live', approved: true }, lang)).body.id);
+  }
+  assert.match(systems[0]!, /in Russian/);
+  assert.equal(systems[1], SYSTEM_PROMPT);
 });

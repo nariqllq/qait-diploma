@@ -1,54 +1,55 @@
 import { ArrowRight, ArrowUp, Bug, ChevronDown, CircleCheck, Code, GitPullRequest, KeyRound, ListChecks, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { LangSwitch, t } from './i18n.tsx';
 import { Logo } from './Logo.tsx';
 
 const CHECKS = [
-  { Icon: ListChecks, title: 'Находки на реальных строках', text: 'Каждая находка должна указывать на строку показанного изменения. Остальные отбрасываются, и страница объясняет почему.' },
-  { Icon: KeyRound, title: 'Секреты вырезаются', text: 'Известные виды ключей и токенов удаляются до отправки кода. Необычный секрет может остаться, поэтому проверьте код и сами.' },
-  { Icon: LockKeyhole, title: 'Сначала ваше разрешение', text: 'Код уходит в модель, только когда вы подтвердите, что его можно отправить.' },
-  { Icon: ShieldCheck, title: 'Последнее слово за вами', text: 'Проверка только советует. Человек подтверждает находку, отклоняет её или отмечает исправленной.' },
+  { Icon: ListChecks, title: t('Findings on real lines'), text: t('Every finding must point to a line of the shown change. The others are removed, and the page says why.') },
+  { Icon: KeyRound, title: t('Known secrets removed'), text: t('The usual kinds of keys and tokens are cut out before the code leaves the server. Unusual ones can still slip through.') },
+  { Icon: LockKeyhole, title: t('Your permission first'), text: t('Code goes to the model only after you confirm that you are allowed to send it.') },
+  { Icon: ShieldCheck, title: t('You have the last word'), text: t('The review only advises. A person confirms a finding, rejects it or marks it as fixed.') },
 ];
 
 const FEATURES: { name: string; text: string; picture: ReactNode }[] = [
   {
-    name: 'Одна ссылка и вся проверка',
-    text: 'Вставьте ссылку на публичный pull request на GitHub. QAIT загрузит изменение и попросит модель найти дефекты. Можно вставить и сам diff.',
+    name: t('One link, full review'),
+    text: t('Paste a link to a public GitHub pull request. QAIT loads the change and asks the model to look for defects. A pasted diff works too.'),
     picture: <>
       <span className="bubble"><GitPullRequest size={14} />github.com/owner/repo/pull/1</span>
       <ArrowRight className="down" size={16} />
-      <span className="panel"><b>Изменено 2 файла</b><small>src/orders.ts</small><small>src/profile.ts</small></span>
+      <span className="panel"><b>{t('2 changed files')}</b><small>src/orders.ts</small><small>src/profile.ts</small></span>
     </>,
   },
   {
-    name: 'Точные строки, причина и исправление',
-    text: 'У находки есть важность, тип, номера строк, объяснение и вариант исправления.',
+    name: t('The exact lines, the reason, the fix'),
+    text: t('A finding has a severity, a type, the lines it is about, an explanation and a suggested correction.'),
     picture: <>
       <pre><span>5</span>{'WHERE status = \'${status}\''}</pre>
-      <span className="bubble red"><Bug size={14} />SQL-инъекция, критическая</span>
-      <span className="panel"><b>Как исправить</b><small>Параметризованный запрос</small></span>
+      <span className="bubble red"><Bug size={14} />{t('SQL injection, critical')}</span>
+      <span className="panel"><b>{t('How to fix it')}</b><small>{t('Use parameterized queries')}</small></span>
     </>,
   },
   {
-    name: 'Вы решаете, что верно',
-    text: 'Подтвердите находку, отметьте её ложной или исправленной. Доска покажет, что ещё ждёт решения.',
+    name: t('You decide what is real'),
+    text: t('Confirm a finding, mark it as a false positive or as fixed. The board shows what still waits for a decision.'),
     picture: <span className="columns3">
-      <span><b>Новые</b><i /><i /></span><span><b>Верные</b><i /></span><span><b>Готово</b><i /><i /></span>
+      <span><b>{t('New')}</b><i /><i /></span><span><b>{t('Confirmed')}</b><i /></span><span><b>{t('Fixed')}</b><i /><i /></span>
     </span>,
   },
   {
-    name: 'Результаты в цифрах',
-    text: 'Обзор считает проверки, находки, время и сколько находок люди признали верными.',
+    name: t('Results you can count'),
+    text: t('The home page of the application counts reviews, findings, time and the share of findings that people accepted.'),
     picture: <span className="chart"><i style={{ height: '45%' }} /><i style={{ height: '70%' }} /><i style={{ height: '55%' }} /><i style={{ height: '92%' }} /></span>,
   },
 ];
 
 const QUESTIONS: [string, string][] = [
-  ['Как работает проверка?', 'QAIT удаляет известные виды секретов, отправляет изменение языковой модели и просит найти дефекты в строгом формате. Затем проверяет, что каждая находка указывает на показанные строки.'],
-  ['Может ли модель ошибиться?', 'Да. Она может пропустить дефект или придраться к верному коду. Поэтому каждая находка ждёт решения человека, а ложные мы считаем.'],
-  ['Что происходит с моим кодом?', 'Он уходит поставщику модели только после вашего разрешения. Результат хранится в истории на этом сервере.'],
-  ['Нужен ли ключ?', 'Для новой проверки нужен API-ключ Gemini. Без него можно открыть сохранённые ответы настоящего запуска модели на примерах.'],
-  ['Какие языки поддерживаются?', 'Модель прочитает любое текстовое изменение. Качество пока проверено только на четырёх небольших примерах на TypeScript.'],
-  ['Что будет дальше?', 'Комментарии прямо в pull request на GitHub, тесты интерфейса в браузере и общий отчёт.'],
+  [t('How does the review work?'), t('QAIT removes known kinds of secrets, sends the change to a language model and asks for defects in a fixed format. Then it checks that every finding points to the shown lines.')],
+  [t('Can the model be wrong?'), t('Yes. It can miss a defect or report correct code. That is why every finding waits for the decision of a person, and the wrong ones are counted.')],
+  [t('What happens to my code?'), t('It is sent to the model provider only after you give permission. The result is kept in the run history of this server.')],
+  [t('Do I need a key?'), t('A new review needs a Gemini API key. Without a key you can open the saved answers of a real model run on the sample changes.')],
+  [t('Which languages are supported?'), t('The model reads any text change. The quality was tried only on four small TypeScript samples so far.')],
+  [t('What comes next?'), t('Comments right in the pull request on GitHub, UI tests in a browser and one report for both.')],
 ];
 
 const show = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -64,30 +65,31 @@ export function Home() {
     <div className="home">
       <div className="bar">
         <Logo />
-        <nav aria-label="Главное меню">
-          <button onClick={() => show('how')}>Как это работает</button>
-          <button onClick={() => show('features')}>Возможности</button>
-          <button onClick={() => show('faq')}>Вопросы</button>
-          <a className="cta small" href="#/dashboard">Открыть</a>
+        <nav aria-label={t('Main')}>
+          <button onClick={() => show('how')}>{t('How it works')}</button>
+          <button onClick={() => show('features')}>{t('Features')}</button>
+          <button onClick={() => show('faq')}>{t('FAQ')}</button>
+          <LangSwitch />
+          <a className="cta small" href="#/dashboard">{t('Dashboard')}</a>
         </nav>
       </div>
 
       <section className="hero">
         <div className="wrap">
           <div>
-            <h1><span>Быстрее в релиз.</span> <span>Меньше ошибок.</span> <span>Доверьте проверку кода ИИ.</span></h1>
-            <p>Дайте QAIT ссылку на pull request. Он прочитает изменение, найдёт дефекты и покажет точные строки, причину и исправление.</p>
-            <p className="second">Модель советует, решает команда.</p>
+            <h1><span>{t('Ship faster.')}</span> <span>{t('Miss less.')}</span> <span>{t('Delegate code review to AI.')}</span></h1>
+            <p>{t('Give QAIT a pull request. It reads the change, finds defects and shows the exact lines, the reason and a fix.')}</p>
+            <p className="second">{t('The model advises, your team decides.')}</p>
             <form className="prompt" onSubmit={submit}>
-              <input aria-label="Ссылка на pull request" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://github.com/owner/repo/pull/1" />
+              <input aria-label={t('Pull request link')} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://github.com/owner/repo/pull/1" />
               <div>
-                <span><i><GitPullRequest size={12} />Публичный PR</i><a href="#/new">Пример или diff</a></span>
-                <button aria-label="Продолжить с этим pull request" disabled={!link.trim()}><ArrowUp size={15} /></button>
+                <span><i><GitPullRequest size={12} />{t('Public PR')}</i><a href="#/new">{t('Sample or diff')}</a></span>
+                <button aria-label={t('Continue with this pull request')} disabled={!link.trim()}><ArrowUp size={15} /></button>
               </div>
             </form>
             <div className="ctas">
-              <a className="cta" href="#/dashboard">Открыть QAIT <ArrowRight size={14} /></a>
-              <a className="plain" href="#/new">Попробовать пример <ArrowRight size={14} /></a>
+              <a className="cta" href="#/dashboard">{t('Open QAIT')} <ArrowRight size={14} /></a>
+              <a className="plain" href="#/new">{t('Try a sample')} <ArrowRight size={14} /></a>
             </div>
           </div>
           <Preview />
@@ -96,17 +98,17 @@ export function Home() {
 
       <section className="dark" id="how">
         <div className="wrap">
-          <h2>Хватит искать дефекты строка за строкой.</h2>
-          <p className="lead">На входе изменение кода, на выходе находки с объяснением. QAIT готовит изменение, спрашивает модель, проверяет ответ и хранит ваши решения.</p>
+          <h2>{t('Stop hunting for defects line by line.')}</h2>
+          <p className="lead">{t('A code change goes in, findings with an explanation come out. QAIT prepares the change, asks the model, checks the answer and keeps your decisions.')}</p>
           <div className="flow">
-            <div><span className="sign blue"><Code size={20} /></span><small>Вход</small><b>Изменение кода</b><span className="chips"><i>Pull request</i><i>Diff</i><i>Пример</i></span></div>
+            <div><span className="sign blue"><Code size={20} /></span><small>{t('Input')}</small><b>{t('Code change')}</b><span className="chips"><i>Pull request</i><i>Diff</i><i>{t('Sample')}</i></span></div>
             <ArrowRight size={18} />
-            <div className="core"><img src="/logo.png" alt="" width="40" height="40" /><small>Проверка QAIT</small><b>Подготовить, спросить, проверить, объяснить</b><span className="chips"><i>Безопасность</i><i>Логика</i><i>Работа с null</i></span></div>
+            <div className="core"><img src="/logo.png" alt="" width="40" height="40" /><small>{t('QAIT review')}</small><b>{t('Prepare, ask, check, explain')}</b><span className="chips"><i>{t('Security')}</i><i>{t('Logic')}</i><i>{t('Null handling')}</i></span></div>
             <ArrowRight size={18} />
-            <div><span className="sign amber"><Bug size={20} /></span><small>Выход</small><b>Находки для решения</b><p>Строки, причина, исправление</p></div>
+            <div><span className="sign amber"><Bug size={20} /></span><small>{t('Output')}</small><b>{t('Findings to decide on')}</b><p>{t('Lines, reason, suggested fix')}</p></div>
           </div>
-          <div className="hood"><span>Что внутри</span></div>
-          <h3>Ответ не просто получен, а проверен.</h3>
+          <div className="hood"><span>{t('Under the hood')}</span></div>
+          <h3>{t('Checked, not just generated.')}</h3>
           <div className="cards">
             {CHECKS.map(({ Icon, title, text }) => <div key={title}><Icon size={20} /><b>{title}</b><p>{text}</p></div>)}
           </div>
@@ -116,8 +118,8 @@ export function Home() {
       <section className="features" id="features">
         <div className="wrap">
           <div>
-            <h2>Вся проверка кода.<br />По одному изменению.</h2>
-            <p className="lead">От ссылки до решения в одном месте.</p>
+            <h2>{t('Code review end to end.')}<br />{t('One change at a time.')}</h2>
+            <p className="lead">{t('From the link to the decision, on one page.')}</p>
             <ol>
               {FEATURES.map(({ name, text }, i) => (
                 <li key={name} className={i === feature ? 'on' : ''}>
@@ -133,7 +135,7 @@ export function Home() {
 
       <section className="faq" id="faq">
         <div className="wrap">
-          <h2>Есть вопросы?<span>Есть ответы.</span></h2>
+          <h2>{t('Got questions?')}<span>{t("We've got answers.")}</span></h2>
           <div>{QUESTIONS.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={15} /></summary><p>{answer}</p></details>)}</div>
         </div>
       </section>
@@ -141,26 +143,26 @@ export function Home() {
       <footer>
         <div>
           <Logo />
-          <nav aria-label="Нижнее меню"><a href="#/new">Новая проверка</a><a href="#/runs">История</a><a href="#/board">Доска багов</a><a href="https://github.com/nariqllq/qait-diploma" target="_blank" rel="noreferrer">GitHub</a></nav>
-          <p>Дипломный проект. Astana IT University, SE-2406, 2026–2027. Внешний вид взят из QAIT.dev, прежней работы команды.</p>
+          <nav aria-label={t('Footer')}><a href="#/new">{t('New review')}</a><a href="#/runs">{t('Runs')}</a><a href="#/board">{t('Bug board')}</a><a href="https://github.com/nariqllq/qait-diploma" target="_blank" rel="noreferrer">GitHub</a></nav>
+          <p>{t('Diploma project. Astana IT University, SE-2406, 2026–2027. The visual style comes from QAIT.dev, earlier work of the team.')}</p>
         </div>
       </footer>
     </div>
   );
 }
 
-/** Picture of a result: the SQL sample as gemini-3.5-flash-lite answered it on 27 December 2026, translated. */
+/** Picture of a result: the SQL sample as gemini-3.5-flash-lite answered it on 27 December 2026. */
 function Preview() {
   return (
     <div className="preview" aria-hidden="true">
-      <div className="window back"><div className="dots"><i /><i /><i /><span>Доска багов</span></div></div>
+      <div className="window back"><div className="dots"><i /><i /><i /><span>{t('Bug board')}</span></div></div>
       <div className="window">
-        <div className="dots"><i /><i /><i /><span>QAIT, пример результата</span></div>
+        <div className="dots"><i /><i /><i /><span>{t('QAIT, example result')}</span></div>
         <div className="mini">
-          <div className="side"><img src="/logo.png" alt="" width="16" height="16" /><span>Обзор</span><span>Новая проверка</span><span className="on">История</span><span>Доска багов</span></div>
+          <div className="side"><img src="/logo.png" alt="" width="16" height="16" /><span>{t('Home')}</span><span>{t('New review')}</span><span className="on">{t('Runs')}</span><span>{t('Bug board')}</span></div>
           <div className="inside">
-            <div className="title"><b>Уязвимость: SQL-инъекция</b><span className="pill critical">критическая</span></div>
-            <small>src/orders.ts, строки 4–7 · безопасность</small>
+            <div className="title"><b>{t('SQL Injection vulnerability')}</b><span className="pill critical">{t('critical')}</span></div>
+            <small>src/orders.ts, {t('lines')}: 4–7 · {t('security')}</small>
             <pre className="diff">
               <div className="del">- return db.query('SELECT * FROM orders</div>
               <div className="del">-   WHERE user_id = $1 AND status = $2', [</div>
@@ -168,8 +170,8 @@ function Preview() {
               <div className="add hl">+   `… AND status = '${'{'}status{'}'}'`,</div>
               <div className="add hl">+   [userId],</div>
             </pre>
-            <div className="why fix"><h3>Как исправить</h3><p>Используйте параметризованные запросы для всех динамических значений.</p></div>
-            <div className="actions"><span className="btn"><CircleCheck size={13} />Подтвердить</span><span className="btn ghost">Ложная</span></div>
+            <div className="why fix"><h3>{t('How to fix it')}</h3><p>{t('Use parameterized queries for all dynamic values.')}</p></div>
+            <div className="actions"><span className="btn"><CircleCheck size={13} />{t('Confirm')}</span><span className="btn ghost">{t('False positive')}</span></div>
           </div>
         </div>
       </div>

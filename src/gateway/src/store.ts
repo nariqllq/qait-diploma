@@ -44,7 +44,7 @@ export class RunStore {
     }
     // A review cannot continue after a restart, so it must not look like it is still working.
     for (const run of this.#runs) {
-      if (run.status === 'running') Object.assign(run, { status: 'failed', error: 'Сервер перезапустился во время проверки' });
+      if (run.status === 'running') Object.assign(run, { status: 'failed', error: 'The server was restarted during the review' });
     }
   }
 

@@ -1,10 +1,10 @@
 import { ArrowRight, CircleCheck, CircleX, LayoutDashboard, LoaderCircle, Plus, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, type Finding, type RunSummary } from './api.ts';
-import { seconds, time } from './format.ts';
-import { Empty, Outcome, SEVERITIES, SEVERITY, typeName } from './parts.tsx';
+import { percent, seconds, time } from './format.ts';
+import { t } from './i18n.tsx';
+import { Empty, Outcome, SEVERITIES, typeName } from './parts.tsx';
 
-const share = (part: number, all: number): string => `${((part / all) * 100).toFixed(1).replace('.', ',')}%`;
 
 function Bars({ title, rows }: { title: string; rows: [string, number][] }) {
   const max = Math.max(1, ...rows.map(([, n]) => n));
@@ -31,10 +31,10 @@ function Decisions({ findings }: { findings: Finding[] }) {
   const [hover, setHover] = useState<string>();
   const amount = (label?: string) => findings.filter((f) => f.label === label).length;
   const parts = [
-    { name: 'Подтверждены', count: amount('confirmed'), color: '#0abab5' },
-    { name: 'Исправлены', count: amount('fixed'), color: '#2f6fde' },
-    { name: 'Ложные', count: amount('false positive'), color: '#c8741f' },
-    { name: 'Без решения', count: amount(undefined), color: '#c9c8c3' },
+    { name: t('Confirmed'), count: amount('confirmed'), color: '#0abab5' },
+    { name: t('Fixed'), count: amount('fixed'), color: '#2f6fde' },
+    { name: t('False positive'), count: amount('false positive'), color: '#c8741f' },
+    { name: t('No decision yet'), count: amount(undefined), color: '#c9c8c3' },
   ];
   const shown = parts.filter((p) => p.count > 0);
   const gap = shown.length > 1 ? 0.8 : 0;
@@ -43,7 +43,7 @@ function Decisions({ findings }: { findings: Finding[] }) {
   let from = 0;
   return (
     <section className="card">
-      <h2>Решения по находкам</h2>
+      <h2>{t('Decisions on findings')}</h2>
       <div className="ring">
         <div className="donut">
           <svg viewBox="0 0 180 180" aria-hidden="true">
@@ -55,12 +55,12 @@ function Decisions({ findings }: { findings: Finding[] }) {
               return arc;
             })}
           </svg>
-          <span><b>{focus?.count ?? total}</b>{focus?.name ?? 'Всего'}</span>
+          <span><b>{focus?.count ?? total}</b>{focus?.name ?? t('Total')}</span>
         </div>
         <ul>
           {parts.map((p) => (
             <li key={p.name} className={p.count ? '' : 'zero'} onMouseEnter={() => p.count && setHover(p.name)} onMouseLeave={() => setHover(undefined)}>
-              <span><i style={{ background: p.color }} />{p.name}<b>{p.count}</b><small>{total ? share(p.count, total) : '–'}</small></span>
+              <span><i style={{ background: p.color }} />{p.name}<b>{p.count}</b><small>{total ? percent(p.count / total) : '–'}</small></span>
               <div><i style={{ width: total ? `${(p.count / total) * 100}%` : 0, background: p.color }} /></div>
             </li>
           ))}
@@ -99,23 +99,23 @@ export function Dashboard() {
   return (
     <>
       <header>
-        <div><h1>С возвращением</h1><p className="muted">Обзор проверок кода</p></div>
-        <a className="btn" href="#/new"><Plus size={15} />Новая проверка</a>
+        <div><h1>{t('Welcome back')}</h1><p className="muted">{t('Overview of your code reviews')}</p></div>
+        <a className="btn" href="#/new"><Plus size={15} />{t('New review')}</a>
       </header>
       {error && <div className="alert" role="alert">{error}</div>}
-      {runs && done.length === 0 && <Empty Icon={LayoutDashboard} title="Завершённых проверок пока нет">После первой проверки здесь появятся находки, их важность и ваши решения.</Empty>}
+      {runs && done.length === 0 && <Empty Icon={LayoutDashboard} title={t('No finished reviews yet')}>{t('Finish one review and this page shows the findings, their severity and your decisions.')}</Empty>}
       {done.length > 0 && (
         <>
           <div className="metrics">
-            <div className="main"><span>Признано верными</span><b>{decided.length ? real : '–'}{decided.length > 0 && <small>/ {decided.length}</small>}</b><em>{findings.length - decided.length} без решения</em></div>
-            <div><span>Завершено проверок</span><b>{done.length}</b>{saved > 0 && <em>{saved} с сохранённым ответом</em>}</div>
-            <div className="red"><span>Критические находки</span><b>{findings.filter((f) => f.severity === 'critical').length}</b><em>всего находок: {findings.length}</em></div>
-            <div><span>Среднее время проверки</span><b>{seconds(done.reduce((sum, r) => sum + r.durationMs, 0) / done.length)}</b></div>
+            <div className="main"><span>{t('Findings accepted')}</span><b>{decided.length ? real : '–'}{decided.length > 0 && <small>/ {decided.length}</small>}</b><em>{findings.length - decided.length} {t('without a decision')}</em></div>
+            <div><span>{t('Finished reviews')}</span><b>{done.length}</b>{saved > 0 && <em>{t('with a saved answer:')} {saved}</em>}</div>
+            <div className="red"><span>{t('Critical findings')}</span><b>{findings.filter((f) => f.severity === 'critical').length}</b><em>{t('all findings:')} {findings.length}</em></div>
+            <div><span>{t('Average review time')}</span><b>{seconds(done.reduce((sum, r) => sum + r.durationMs, 0) / done.length)}</b></div>
           </div>
           <div className="split">
             <Decisions findings={findings} />
             <section className="card recent">
-              <div className="title"><div><h2>Последние проверки</h2><small className="muted">Откройте, чтобы увидеть находки</small></div><a href="#/runs">Все проверки <ArrowRight size={12} /></a></div>
+              <div className="title"><div><h2>{t('Recent reviews')}</h2><small className="muted">{t('Open one to see its findings')}</small></div><a href="#/runs">{t('All runs')} <ArrowRight size={12} /></a></div>
               {runs!.slice(0, 5).map((run) => (
                 <a key={run.id} href={`#/runs/${run.id}`}><RunIcon run={run} /><span>{run.title}</span><Outcome run={run} /><small>{time(run.createdAt)}</small></a>
               ))}
@@ -123,8 +123,8 @@ export function Dashboard() {
           </div>
           {findings.length > 0 && (
             <div className="pair">
-              <Bars title="Находки по важности" rows={SEVERITIES.map((s) => [SEVERITY[s], findings.filter((f) => f.severity === s).length])} />
-              <Bars title="Находки по типу" rows={count(findings.map((f) => typeName(f.type)))} />
+              <Bars title={t('Findings by severity')} rows={SEVERITIES.map((s) => [t(s), findings.filter((f) => f.severity === s).length])} />
+              <Bars title={t('Findings by type')} rows={count(findings.map((f) => typeName(f.type)))} />
             </div>
           )}
         </>

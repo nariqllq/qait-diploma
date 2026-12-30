@@ -5,6 +5,7 @@ import { api, type Info } from './api.ts';
 import { Board } from './Board.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { Home } from './Home.tsx';
+import { LangSwitch, lang, t } from './i18n.tsx';
 import { Logo } from './Logo.tsx';
 import { NewReview } from './NewReview.tsx';
 import { RunList } from './RunList.tsx';
@@ -13,9 +14,9 @@ import './style.css';
 import './home.css';
 
 const GROUPS = [
-  { name: '', links: [{ href: '#/dashboard', name: 'Обзор', Icon: HomeIcon }] },
-  { name: 'Проверка кода', links: [{ href: '#/new', name: 'Новая проверка', Icon: ScanSearch }, { href: '#/runs', name: 'История', Icon: ListChecks }] },
-  { name: 'Находки', links: [{ href: '#/board', name: 'Доска багов', Icon: Bug }] },
+  { name: '', links: [{ href: '#/dashboard', name: t('Home'), Icon: HomeIcon }] },
+  { name: t('Code review'), links: [{ href: '#/new', name: t('New review'), Icon: ScanSearch }, { href: '#/runs', name: t('Runs'), Icon: ListChecks }] },
+  { name: t('Insights'), links: [{ href: '#/board', name: t('Bug board'), Icon: Bug }] },
 ];
 const LINKS = GROUPS.flatMap((g) => g.links.map((l) => l.href));
 
@@ -49,9 +50,9 @@ function App() {
       <aside>
         <div className="brand">
           <Logo />
-          <button className="icon" aria-label={narrow ? 'Развернуть меню' : 'Свернуть меню'} aria-expanded={!narrow} onClick={() => setNarrow(!narrow)}><PanelLeft size={15} /></button>
+          <button className="icon" aria-label={narrow ? t('Show the menu names') : t('Hide the menu names')} aria-expanded={!narrow} onClick={() => setNarrow(!narrow)}><PanelLeft size={15} /></button>
         </div>
-        <nav aria-label="Главное меню">
+        <nav aria-label={t('Main')}>
           {GROUPS.map((group) => (
             <div key={group.name}>
               {group.name && <span className="group">{group.name}</span>}
@@ -62,16 +63,17 @@ function App() {
           ))}
         </nav>
         <details className="planned" open>
-          <summary className="group">Скоро появится <ChevronDown size={12} /></summary>
-          <div title="Тесты интерфейса"><MousePointerClick size={15} /><span>Тесты интерфейса</span></div>
-          <div title="Общий отчёт"><FileText size={15} /><span>Общий отчёт</span></div>
+          <summary className="group">{t('Coming features')} <ChevronDown size={12} /></summary>
+          <div title={t('UI test scenarios')}><MousePointerClick size={15} /><span>{t('UI test scenarios')}</span></div>
+          <div title={t('Unified report')}><FileText size={15} /><span>{t('Unified report')}</span></div>
         </details>
       </aside>
       <div className="page">
         <div className="topbar">
+          <LangSwitch />
           {info && (info.live
             ? <span className="status on"><i />{info.live.model}</span>
-            : <a className="status" href="#/new"><i />Модель не подключена</a>)}
+            : <a className="status" href="#/new"><i />{t('No model connected')}</a>)}
         </div>
         <main>
           {run ? <RunView key={hash} id={Number(run[1])} finding={params.has('finding') ? Number(params.get('finding')) : undefined} />
@@ -85,4 +87,6 @@ function App() {
   );
 }
 
+document.documentElement.lang = lang;
+document.title = t('QAIT: AI code review');
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

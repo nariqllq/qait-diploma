@@ -1,29 +1,27 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { plural } from './format.ts';
 import type { Finding, Label, RunSummary, Severity } from './api.ts';
+import { count, t } from './i18n.tsx';
 
-export const SEVERITY: Record<Severity, string> = { critical: 'критическая', high: 'высокая', medium: 'средняя', low: 'низкая' };
-export const LABEL: Record<Label, string> = { confirmed: 'подтверждена', 'false positive': 'ложная', fixed: 'исправлена' };
-const COUNTED: Record<Severity, [string, string, string]> = {
-  critical: ['критическая', 'критические', 'критических'], high: ['высокая', 'высокие', 'высоких'],
-  medium: ['средняя', 'средние', 'средних'], low: ['низкая', 'низкие', 'низких'],
+const COUNTED: Record<Severity, [[string, string], [string, string, string]]> = {
+  critical: [['critical', 'critical'], ['критическая', 'критические', 'критических']],
+  high: [['high', 'high'], ['высокая', 'высокие', 'высоких']],
+  medium: [['medium', 'medium'], ['средняя', 'средние', 'средних']],
+  low: [['low', 'low'], ['низкая', 'низкие', 'низких']],
 };
-const TYPES: Record<string, string> = {
-  logic: 'логика', 'null-handling': 'работа с null', security: 'безопасность', performance: 'производительность',
-  'error-handling': 'обработка ошибок', concurrency: 'параллельность', 'api-contract': 'контракт API', other: 'другое',
-};
-export const typeName = (type: string): string => TYPES[type] ?? type;
-const STATUS = { running: 'идёт проверка', failed: 'ошибка' };
+const TYPES = { logic: 'logic', 'null-handling': 'null handling', security: 'security', performance: 'performance', 'error-handling': 'error handling', concurrency: 'concurrency', 'api-contract': 'API contract', other: 'other' } as const;
+export const typeName = (type: string): string => (type in TYPES ? t(TYPES[type as keyof typeof TYPES]) : type);
+export const LABEL: Record<Label, string> = { confirmed: t('Confirmed'), 'false positive': t('False positive'), fixed: t('Fixed') };
+
 export const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
 
 /** Heading of a page in the application: icon, name, number of items and tools on the right. */
-export function PageTitle({ Icon, title, count, text, children }: { Icon: LucideIcon; title: string; count?: number; text?: string; children?: ReactNode }) {
+export function PageTitle({ Icon, title, total, text, children }: { Icon: LucideIcon; title: string; total?: number; text?: string; children?: ReactNode }) {
   return (
     <header>
       <div className="named">
         <span className="glyph"><Icon size={17} /></span>
-        <div><h1>{title}{count !== undefined && <small> ({count})</small>}</h1>{text && <p className="muted">{text}</p>}</div>
+        <div><h1>{title}{total !== undefined && <small> ({total})</small>}</h1>{text && <p className="muted">{text}</p>}</div>
       </div>
       {children}
     </header>
@@ -37,7 +35,7 @@ export function Empty({ Icon, title, children }: { Icon: LucideIcon; title: stri
       <Icon size={30} />
       <h2>{title}</h2>
       <p className="muted">{children}</p>
-      <a className="btn" href="#/new">Начать проверку</a>
+      <a className="btn" href="#/new">{t('Start a review')}</a>
     </div>
   );
 }
@@ -47,8 +45,8 @@ export function SeverityPills({ findings }: { findings: Finding[] }) {
   return (
     <span className="pills">
       {SEVERITIES.map((s) => {
-        const count = findings.filter((f) => f.severity === s).length;
-        return count > 0 && <span key={s} className={`pill ${s}`}>{plural(count, ...COUNTED[s])}</span>;
+        const n = findings.filter((f) => f.severity === s).length;
+        return n > 0 && <span key={s} className={`pill ${s}`}>{count(n, ...COUNTED[s])}</span>;
       })}
     </span>
   );
@@ -56,20 +54,20 @@ export function SeverityPills({ findings }: { findings: Finding[] }) {
 
 /** Short result of a review for the lists. */
 export function Outcome({ run }: { run: RunSummary }) {
-  if (run.status !== 'completed') return <span className={`pill ${run.status}`}>{STATUS[run.status]}</span>;
-  return run.findings.length ? <SeverityPills findings={run.findings} /> : <span className="pill completed">без дефектов</span>;
+  if (run.status !== 'completed') return <span className={`pill ${run.status}`}>{t(run.status === 'failed' ? 'failed' : 'running')}</span>;
+  return run.findings.length ? <SeverityPills findings={run.findings} /> : <span className="pill completed">{t('no defects')}</span>;
 }
 
 export function Help() {
   return (
     <details className="help">
-      <summary>Что значат эти слова?</summary>
+      <summary>{t('What do these words mean?')}</summary>
       <dl>
-        <dt>Важность</dt><dd>Какой вред может принести дефект: от низкой до критической. Оценивает модель.</dd>
-        <dt>Уверенность</dt><dd>Насколько модель уверена в своей находке. Большое число ничего не доказывает, проверьте код.</dd>
-        <dt>Подтвердить</dt><dd>Дефект настоящий.</dd>
-        <dt>Ложная</dt><dd>Код верный, ошиблась модель.</dd>
-        <dt>Исправлена</dt><dd>Дефект был настоящим, его уже исправили.</dd>
+        <dt>{t('Severity')}</dt><dd>{t('How much harm the defect can do, from low to critical. The model estimates it.')}</dd>
+        <dt>{t('Confidence')}</dt><dd>{t('How sure the model is of its own finding. A high number is not a proof, so check the code.')}</dd>
+        <dt>{t('Confirm')}</dt><dd>{t('The defect is real.')}</dd>
+        <dt>{t('False positive')}</dt><dd>{t('The code is correct and the model is wrong.')}</dd>
+        <dt>{t('Fixed')}</dt><dd>{t('The defect was real and is already corrected.')}</dd>
       </dl>
     </details>
   );
